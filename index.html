@@ -642,7 +642,7 @@ const rget=o=>{const v=RSN[RK(o)];if(v)return v;const l=RSN[o.tid];return l&&l.x
 const RPH={tl:'+ isi tindak lanjut',kt:'+ isi kategori',np:'+ isi nama part',as:'+ isi alasan'};
 const rtxt=(o,f)=>rget(o)[f]||'';
 const rcell=(o,f)=>{const v=rtxt(o,f);return `<div class="sgc" data-rp="${esc(RK(o))}" data-rf="${f}">${v?`<span class="sgt">${esc(v)}</span>`:`<span class="sgadd">${RPH[f]}</span>`}</div>`};
-const RCOLS=[
+const RCOLS0=[
  ['TID',o=>esc(o.tid)],
  ['Lokasi',o=>dash(o.lok)],
  ['Jumlah',o=>o.n+'x',0,o=>o.n],
@@ -654,6 +654,30 @@ const RCOLS=[
  ['Alasan Tidak Ganti Part',o=>!o.vc||o.lp.length?NA:rcell(o,'as'),0,o=>!o.vc||o.lp.length?'':rtxt(o,'as')],
  ['Action',o=>o.vc&&o.la?`<div class="actf">${esc(o.la)}</div>`:NA,0,o=>o.vc?o.la:'']
 ];
+
+// ---- Data tindak lanjut dari Google Sheet (kolom kuning: Komplen Tarik/Setor, kolom oranye: ER) dibandingkan dengan finish Master Smash ----
+const SHRE={ER:{tl:/^hasil tindak\s*lanjut$/,ac:/^detail action$/,dt:/^tanggal kunjungan$/,np:/^nama part yang di ganti$/,nt:/^notes di lok/,pt:/^part$/,wa:null},
+ K:{tl:/^status tiket$/,ac:/^keterangan$/,dt:/^tanggal done$/,np:/^nama part$/,nt:/^notes di lok/,pt:/^part$/,wa:/^waiting action$/}};
+let SHM=null,SHK='';
+function shBuild(){const k=CATS.map(([c])=>(DATA[c]||[]).length+':'+(MH[c]||[]).join(',').length).join('|');if(SHM&&SHK===k)return;SHK=k;SHM={};
+  for(const [c] of CATS){const re=c==='ER'?SHRE.ER:SHRE.K,ix={};for(const f in re)ix[f]=re[f]?hIdx(c,re[f]):-1;const m=new Map();
+    (DATA[c]||[]).forEach(r=>{const f=r[8];if(!f)return;const g=x=>{if(ix[x]<0)return '';let v=f[ix[x]];v=v==null?'':String(v).trim();return x==='dt'?v.replace('T',' ').replace(/\.\d+Z?$/,'').replace(/Z$/,'').slice(0,19):v};
+      const o={tl:g('tl'),ac:g('ac'),dt:g('dt'),np:g('np'),nt:g('nt'),pt:g('pt'),wa:g('wa')};if(!(o.tl||o.ac||o.dt||o.np||o.nt||o.pt||o.wa))return;(m.get(r[0])||m.set(r[0],[]).get(r[0])).push(o)});SHM[c]=m}}
+const shTs=v=>Date.parse(String(v).replace(' ','T'));
+function shPick(o){shBuild();const a=(SHM[o.cat]||new Map()).get(o.tid);if(!a||!a.length)return null;
+  const d=a.filter(x=>/^\d{4}-\d\d-\d\d/.test(x.dt));
+  if(o.vc&&o.lf&&d.length){const t0=shTs(o.lf);return d.reduce((b,x)=>Math.abs(shTs(x.dt)-t0)<Math.abs(shTs(b.dt)-t0)?x:b)}
+  if(d.length)return d.reduce((b,x)=>x.dt>b.dt?x:b);
+  return a.find(x=>x.tl&&!/^pending$/i.test(x.tl))||a[a.length-1]}
+const shv=(o,f)=>{if(o._sh===undefined)o._sh=shPick(o);return o._sh&&o._sh[f]?o._sh[f]:''};
+const shc=v=>`<div class="actf" title="Dari Google Sheet">${esc(v)}</div>`;
+const RCOLS=(()=>{const c=RCOLS0.map(x=>x.slice());
+  const ov=(name,f)=>{const e=c.find(x=>x[0]===name),h=e[1],x=e[3];e[1]=o=>{const v=shv(o,f);return v?shc(v):h(o)};e[3]=o=>shv(o,f)||x(o)};
+  ov('Tindak Lanjut','tl');ov('Nama Part','np');ov('Action','ac');
+  {const e=c.find(x=>x[0]==='Alasan Tidak Ganti Part'),h=e[1],x=e[3];e[1]=o=>shv(o,'np')?NA:h(o);e[3]=o=>shv(o,'np')?'':x(o)}
+  {const e=c.find(x=>x[0]==='Tanggal Kunjungan'),h=e[1],x=e[3];e[1]=o=>o.vc?h(o):shv(o,'dt')?shc(fmtD(shv(o,'dt'))):NA;e[3]=o=>o.vc?x(o):(shv(o,'dt')?fmtD(shv(o,'dt')):'')}
+  const add=(n,f,fmt)=>c.push([n,o=>shv(o,f)?shc(fmt?fmtD(shv(o,f)):shv(o,f)):NA,0,o=>shv(o,f)?(fmt?fmtD(shv(o,f)):shv(o,f)):'']);
+  add('Part','pt');add('Notes di Lokasi','nt');add('Waiting Action','wa');add('Tanggal Done','dt',1);return c})();
 let RPR=[];
 function report(){
   if(S.view!=='report')return;
