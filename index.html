@@ -301,13 +301,29 @@ const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&
 const fmtD=d=>{const m=(d||'').match(/^(\d{4})-(\d\d)-(\d\d)(?: (\d\d:\d\d))?/);return m?`${m[3]}/${m[2]}/${m[1]}${m[4]?' '+m[4]:''}`:d||''};
 const seg=(el,items,cur,g)=>{$(el).innerHTML=items.map(([v,l])=>`<button data-g="${g}" data-v="${v}" class="${v===cur?'on':''}">${l}</button>`).join('')};
 const tk=f=>{const t=Date.parse(String(f||'').replace(' ','T'));return isNaN(t)?0:t};
-function prep(){PAREA=null;VIS=new Map();VISALL=new Map();LOCM=new Map();
+function prep(){MSX=null;PAREA=null;VIS=new Map();VISALL=new Map();LOCM=new Map();
   let cut='';CATS.forEach(([k])=>(DATA[k]||[]).forEach(r=>{const d=(evD(r,k)||'').slice(0,10);if(d&&(!cut||d<cut))cut=d}));const dl=DATA.LOC||{};for(const k in dl){const x=dl[k];if(x)LOCM.set(k,Array.isArray(x)?[x[0]||'',x[1]||'',x[2]||'']:[x,'',''])}
   ['TARIK','SETOR'].forEach(k=>(DATA[k]||[]).forEach(r=>{if(!r[4])return;const e=LOCM.get(r[0]);if(!e)LOCM.set(r[0],[r[4],'','']);else if(!e[0])e[0]=r[4]}));
-  SMI=null;for(const [w,f,e,sv,st,inc,p,ar,bb,,,ac,s0] of DATA.SMASH){let a=VIS.get(w);if(!a)VIS.set(w,a=[]);const o={f,e,sv,inc,p:p||[],bb:bb||[],ac:ac||'',s:s0||'',ar:ar||''};
+  SMI=null;for(const [w0,f,e,sv,st,inc,p,ar,bb,,,ac,s0] of DATA.SMASH){const w=String(w0==null?'':w0).trim();let a=VIS.get(w);if(!a)VIS.set(w,a=[]);const o={f,e,sv,inc,p:p||[],bb:bb||[],ac:ac||'',s:s0||'',ar:ar||''};
     let b=VISALL.get(w);if(!b)VISALL.set(w,b=[]);b.push(o);
     if(!cut||f.slice(0,10)>=cut)a.push(o);else if(!a.length)VIS.delete(w)}
   const cmp=(x,y)=>tk(y.f)-tk(x.f)||tk(y.s)-tk(x.s)||(y.f>x.f?1:y.f<x.f?-1:0);VIS.forEach(a=>a.sort(cmp));VISALL.forEach(a=>a.sort(cmp))}
+
+// Semua baris Smash untuk satu TID (Data Smash + Master Smash, termasuk yang belum finish), terbaru dulu
+let MSX=null,MSXC=null;
+function msxBuild(){const rows=msmRows();if(MSX&&MSXC===rows)return;MSXC=rows;MSX=new Map();
+  const h=(MH.SMASH||[]).map(x=>String(x).trim().toLowerCase());if(!h.length)return;const f1=n=>h.indexOf(n),fl=n=>h.lastIndexOf(n);
+  const I={w:f1('wsid'),fin:f1('finish'),st:f1('start'),e:f1('engineer'),sv:f1('service_type'),ss:f1('so_status'),inc:f1('incident_no'),ar:f1('area_group'),ac:fl('action')};
+  if(I.w<0)return;const bp=h.map((x,i)=>x.startsWith('bp_')?i:-1).filter(i=>i>=0);
+  rows.forEach(r=>{const w=String(r[2]==null?'':r[2]).trim();if(!w)return;const m=new Map(),pr=r[3]||[];for(let i=0;i<pr.length;i+=2)m.set(pr[i],pr[i+1]);
+    const g=i=>i>=0&&m.has(i)?String(m.get(i)).trim():'';const p=[];
+    for(let k=1;k<=5;k++){const o=g(f1('part_no_old_'+k)),n=g(f1('part_no_new_'+k));if(o||n)p.push([o&&n&&o!==n?o+' → '+n:(n||o),g(f1('part_ser_old_'+k)),g(f1('part_ser_new_'+k))])}
+    const bb=[];bp.forEach(i=>{const q=parseFloat(g(i));if(q>0)bb.push([h[i].slice(3).replace(/_/g,' '),q])});
+    const o={f:g(I.fin),s:g(I.st),e:g(I.e),sv:g(I.sv),inc:g(I.inc),p,bb,ac:g(I.ac).replace(/\r\n?/g,'\n'),ar:g(I.ar),st:g(I.ss),x:1};
+    let a=MSX.get(w);if(!a)MSX.set(w,a=[]);a.push(o)})}
+function visHist(t){const a=[...(VISALL.get(t)||[])];msxBuild();const x=(MSX&&MSX.get(String(t).trim()))||[];
+  if(x.length){const have=new Set(a.map(v=>v.f+'|'+v.s));x.forEach(v=>{if(!have.has(v.f+'|'+v.s)){have.add(v.f+'|'+v.s);a.push(v)}})}
+  return a.sort((p,q)=>tk(q.f||q.s)-tk(p.f||p.s)||tk(q.s)-tk(p.s))}
 let R={},LOCM=new Map(),PIDX={SETOR:new Map(),TARIK:new Map()},PLIST=null,PAREA=null,SMI=null,VISALL=new Map(),SM_BASE=null,LOC_BASE=null;
 function enrich(o){
     const v=VIS.get(o.tid)||[]; o.v=v; {const lc=LOCM.get(o.tid);o.lok=lc?lc[0]:'';o.reg=lc?lc[1]:'';o.bp=lc?(lc[2]||''):''} o.vc=v.length; o.lf=v.length?v[0].f:''; o.eng=v.length?(v[0].e||'(tidak tercatat)'):''; o.lp=v.length?v[0].p:[]; o.lb=v.length?v[0].bb:[]; o.la=v.length?v[0].ac:'';
@@ -603,7 +619,7 @@ function openSg(t,mode){
 function sgHist(t){
   const E=[],h=(a,x)=>x?`<tr>${a.map(v=>`<td>${v}</td>`).join('')}</tr>`:'';
   const dd=d=>d?fmtD(d):'<span class="srcnote">-</span>',tb=(th,rows,n,msg)=>`<div class="sgsc"><table class="sgtb"><tr>${th.map(x=>`<th${x[1]?' class="r"':''}>${x[0]}</th>`).join('')}</tr>${rows.length?rows.join(''):`<tr><td class="empty" colspan="${th.length}">${msg}</td></tr>`}</table></div>`;
-  const v=[...(VISALL.get(t)||[])].reverse(),lc=LOCM.get(t),lok=lc&&lc[0]?esc(lc[0]):'<span class="srcnote">-</span>';
+  const v=visHist(t).reverse(),lc=LOCM.get(t),lok=lc&&lc[0]?esc(lc[0]):'<span class="srcnote">-</span>';
   // 1. tanggal kejadian
   const ev=[...IDX.values()].filter(x=>x.tid===t&&(x.evs||[]).length).map(x=>{const a=[...x.evs].filter(Boolean).sort();const ecm=new Map();(x.ecs||[]).forEach(([d,c])=>{(ecm.get(d)||ecm.set(d,[]).get(d)).push(c)});
     return `<tr><td>${esc(CN[x.cat])}</td><td>${x.cat==='ER'?'Tanggal Elastic ER':'Date Komplen'}</td><td>${a.length}x</td><td>${a.map(d=>fmtD(d)+(ecm.has(d)?' <b>['+esc(ecm.get(d).join(', '))+']</b>':'')).join(' &middot; ')}</td></tr>`});
@@ -615,7 +631,7 @@ function sgHist(t){
   const pt=(c,n)=>{const r=pr(c);return `<div><h4>Histori Parsing &middot; ${n} <small>${r.length?r.length+' pesan':''}</small></h4>`+tb([['Tanggal Message'],['Error Code']],r.slice().sort((a,b)=>tk(a[1])-tk(b[1])).slice(-300).map(x=>`<tr><td>${fmtS(x[1])}</td><td>${esc(x[2])}</td></tr>`),0,`Tidak ada pesan ${n} untuk TID ini.`)+'</div>'};
   E.push(`<div class="sgp">${pt('SETOR','Setor')}${pt('TARIK','Tarik')}</div>`);
   // 4/5. part & baby part
-  const P=[],B=[];v.forEach(x=>{(x.p||[]).forEach(p=>P.push([x.f,p]));(x.bb||[]).forEach(b=>B.push([x.f,b]))});
+  const P=[],B=[];v.forEach(x=>{(x.p||[]).forEach(p=>P.push([x.f||x.s,p]));(x.bb||[]).forEach(b=>B.push([x.f||x.s,b]))});
   E.push(`<div class="sgp"><div><h4>Histori Part <small>${P.length?P.length+' part':''}</small></h4>`+tb([['Tanggal'],['Part'],['SN lama'],['SN baru']],P.map(([f,[n,a,b]])=>`<tr><td>${fmtD(f).slice(0,10)}</td><td>${esc(n)}</td><td>${sn(a)?esc(a):'<span class="srcnote">-</span>'}</td><td>${sn(b)?esc(b):'<span class="srcnote">-</span>'}</td></tr>`),0,v.length?'Tidak ada part diganti.':'Belum ada data Smash untuk TID ini.')+`</div><div><h4>Histori Baby Part <small>${B.length?B.reduce((a,[,b])=>a+b[1],0)+' pcs':''}</small></h4>`+tb([['Tanggal'],['Baby Part'],['Jumlah',1]],B.map(([f,[n,q]])=>`<tr><td>${fmtD(f).slice(0,10)}</td><td>${esc(n)}</td><td class="r">${q}</td></tr>`),0,v.length?'Tidak ada baby part.':'Belum ada data Smash untuk TID ini.')+`</div></div>`);
   // 6. data Master TID ini (kolom sama seperti menu Master)
   {const blocks=CATS.map(([c,n])=>{const rows=(DATA[c]||[]).filter(r=>r[0]===t);if(!rows.length)return '';const ci=mCols(c),hd=ci.map(i=>(MH[c]||[])[i]);
@@ -804,7 +820,7 @@ const smDur=(a,b)=>{if(!a||!b)return'-';const m=Math.round((new Date(b.replace('
 function smPick(t){S.sm=t;$('#smQ').value=t;$('#smDd').classList.add('hide');smash()}
 function smash(){
   if(S.view!=='smash')return;
-  const t=S.sm,v=t?[...(VISALL.get(t)||[])].reverse():[],lc=LOCM.get(t),found=!!t&&(v.length||lc||(DATA.LOC||{})[t]);
+  const t=S.sm,v=t?visHist(t).reverse():[],lc=LOCM.get(t),found=!!t&&(v.length||lc||(DATA.LOC||{})[t]);
   $('#smTid').textContent=t||'-';
   $('#smLok').innerHTML=found&&lc&&lc[0]?esc(lc[0])+(lc[1]?`<small>${esc(lc[1])}</small>`:''):'-';
   const ag=([...v].reverse().find(x=>x.ar)||{}).ar;$('#smAr').textContent=ag||'-';
@@ -813,7 +829,7 @@ function smash(){
   $('#smVN').textContent=v.length?v.length+' kunjungan':'';
   $('#smVis').innerHTML='<tr><th>No</th><th>Start</th><th>Finish</th><th>Durasi</th><th>Engineer</th><th>Layanan</th><th>Incident</th><th>Action</th></tr>'+
     (v.length?v.map((x,i)=>`<tr><td>${i+1}</td><td>${x.s?fmtD(x.s):'-'}</td><td>${fmtD(x.f)}</td><td>${smDur(x.s,x.f)}</td><td>${dash(x.e)}</td><td>${dash(x.sv)}</td><td>${dash(x.inc)}</td><td><div class="acf">${x.ac?esc(x.ac):'<span class="srcnote">-</span>'}</div></td></tr>`).join(''):empty(8));
-  const P=[],B=[];v.forEach(x=>{x.p.forEach(p=>P.push([x.f,p]));x.bb.forEach(b=>B.push([x.f,b]))});const byD=(a,b)=>tk(a[0])-tk(b[0]);P.sort(byD);B.sort(byD);
+  const P=[],B=[];v.forEach(x=>{x.p.forEach(p=>P.push([x.f||x.s,p]));x.bb.forEach(b=>B.push([x.f||x.s,b]))});const byD=(a,b)=>tk(a[0])-tk(b[0]);P.sort(byD);B.sort(byD);
   const tb=B.reduce((a,[,b])=>a+b[1],0);
   $('#smPN').textContent=P.length?P.length+' part':'';
   $('#smBN').textContent=B.length?tb+' pcs':'';
@@ -992,7 +1008,7 @@ function prs(){
   if(S.view!=='parsing')return;
   const t=S.ps,c=S.pcat,cnt=k=>t?(PIDX[k].get(t)||[]).length:0;
   seg('#sPrs',PC.map(([k,n])=>[k,n+(t?` (${cnt(k)})`:'')]),c,'pcat');
-  const v=t?[...(VISALL.get(t)||[])].reverse():[],lc=LOCM.get(t),found=!!t&&(cnt('SETOR')||cnt('TARIK')||lc||v.length);
+  const v=t?visHist(t).reverse():[],lc=LOCM.get(t),found=!!t&&(cnt('SETOR')||cnt('TARIK')||lc||v.length);
   $('#prTid').textContent=t||'-';
   $('#prLok').innerHTML=found&&lc&&lc[0]?esc(lc[0])+(lc[1]?`<small>${esc(lc[1])}</small>`:''):'-';
   $('#prAr').textContent=(found&&areaOf(t))||'-';
@@ -1003,7 +1019,7 @@ function prs(){
   $('#prSum').innerHTML=top.length?`${top.length} kode error: `+top.slice(0,8).map(([k,n])=>`<span class="tag g">${esc(k)} &times;${n}</span>`).join(' ')+(top.length>8?' ...':''):'';
   $('#prTb').innerHTML='<tr><th>TID</th><th>TANGGAL MESSAGE</th><th>ERROR CODE</th></tr>'+
     (rows.length?(rows.length>LIM?`<tr><td colspan="3" class="empty">Menampilkan ${LIM} pesan terbaru dari ${rows.length}.</td></tr>`:'')+rows.slice(-LIM).map(r=>`<tr><td>${esc(r[0])}</td><td>${fmtS(r[1])}</td><td>${esc(r[2])}</td></tr>`).join(''):`<tr><td colspan="3" class="empty">${hint||`Tidak ada pesan ${cn} untuk TID ini.`}</td></tr>`);
-  const P=[],B=[];v.forEach(x=>{x.p.forEach(p=>P.push([x.f,p]));x.bb.forEach(b=>B.push([x.f,b]))});const byD=(a,b)=>tk(a[0])-tk(b[0]);P.sort(byD);B.sort(byD);
+  const P=[],B=[];v.forEach(x=>{x.p.forEach(p=>P.push([x.f||x.s,p]));x.bb.forEach(b=>B.push([x.f||x.s,b]))});const byD=(a,b)=>tk(a[0])-tk(b[0]);P.sort(byD);B.sort(byD);
   const h2=hint||'Belum ada data Smash untuk TID ini.';
   $('#prPN').textContent=P.length?P.length+' part':'';$('#prBN').textContent=B.length?B.reduce((a,[,b])=>a+b[1],0)+' pcs':'';
   $('#prPart').innerHTML='<tr><th>Tanggal</th><th>Part</th><th>SN lama &rarr; baru</th></tr>'+
