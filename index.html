@@ -315,7 +315,7 @@ const tk=f=>{const t=Date.parse(String(f||'').replace(' ','T'));return isNaN(t)?
 function prep(){MSX=null;PAREA=null;VIS=new Map();VISALL=new Map();LOCM=new Map();
   let cut='';CATS.forEach(([k])=>(DATA[k]||[]).forEach(r=>{const d=(evD(r,k)||'').slice(0,10);if(d&&(!cut||d<cut))cut=d}));const dl=DATA.LOC||{};for(const k in dl){const x=dl[k];if(x)LOCM.set(k,Array.isArray(x)?[x[0]||'',x[1]||'',x[2]||'']:[x,'',''])}
   ['TARIK','SETOR'].forEach(k=>(DATA[k]||[]).forEach(r=>{if(!r[4])return;const e=LOCM.get(r[0]);if(!e)LOCM.set(r[0],[r[4],'','']);else if(!e[0])e[0]=r[4]}));
-  SMI=null;for(const [w0,f,e,sv,st,inc,p,ar,bb,,,ac,s0] of DATA.SMASH){const w=String(w0==null?'':w0).trim();let a=VIS.get(w);if(!a)VIS.set(w,a=[]);const o={f,e,sv,inc,p:p||[],bb:bb||[],ac:ac||'',s:s0||'',ar:ar||''};
+  SMI=null;for(const [w0,f,e,sv,st,inc,p,ar,bb,,,ac,s0,z0] of DATA.SMASH){const w=String(w0==null?'':w0).trim();let a=VIS.get(w);if(!a)VIS.set(w,a=[]);const o={f,e,sv,inc,p:p||[],bb:bb||[],ac:ac||'',s:s0||'',ar:ar||'',z:z0||''};
     let b=VISALL.get(w);if(!b)VISALL.set(w,b=[]);b.push(o);
     if(!cut||f.slice(0,10)>=cut)a.push(o);else if(!a.length)VIS.delete(w)}
   const cmp=(x,y)=>tk(y.f)-tk(x.f)||tk(y.s)-tk(x.s)||(y.f>x.f?1:y.f<x.f?-1:0);VIS.forEach(a=>a.sort(cmp));VISALL.forEach(a=>a.sort(cmp))}
@@ -423,12 +423,9 @@ function area(){
   $('#rank').innerHTML=rows.map(([a,e],i)=>`<div class="rk" data-ar="${esc(a)}" title="Klik untuk melihat daftar TID"><em>${i+1}</em><div>${esc(a)} <span class="srcnote">&middot; ${e.t.size} TID</span><div class="bar"><i style="width:${e.n/mx*100}%;background:${CCOL[k]}"></i></div></div><b>${e.n}x</b></div>`).join('')||'<div class="empty">Tidak ada data</div>';
 }
 // ---- ZONA: kolom AR (zone) di Data Smash / Master Smash, dipetakan per TID (kunjungan terbaru) ----
-let ZM=null,ZMC=null;
-function zoneMap(){const rows=msmRows();if(ZM&&ZMC===rows)return ZM;ZMC=rows;ZM=new Map();
-  const zi=(MH.SMASH||[]).map(x=>String(x).trim().toLowerCase()).indexOf('zone');if(zi<0)return ZM;const best=new Map();
-  for(const r of rows){const w=String(r[2]==null?'':r[2]).trim();if(!w)continue;const pr=r[3]||[];let z='';
-    for(let i=0;i<pr.length;i+=2)if(pr[i]===zi){z=String(pr[i+1]).trim().replace(/^(\d+)\.0+$/,'$1');break}
-    if(!z)continue;const f=r[1]||'',o=best.get(w);if(!o||f>=o[0])best.set(w,[f,z])}
+let ZM=null,ZMD=null,ZMN=0;
+function zoneMap(){if(ZM&&ZMD===DATA.SMASH&&ZMN===DATA.SMASH.length)return ZM;ZMD=DATA.SMASH;ZMN=DATA.SMASH.length;ZM=new Map();const best=new Map();
+  for(const r of DATA.SMASH){const w=String(r[0]==null?'':r[0]).trim(),z=r[13];if(!w||!z)continue;const f=r[1]||'',o=best.get(w);if(!o||f>=o[0])best.set(w,[f,z])}
   best.forEach((v,k)=>ZM.set(k,v[1]));return ZM}
 const zoneOf=t=>zoneMap().get(String(t).trim())||'';
 const zLab=z=>z?'Zona '+z:'Tanpa Zona';
@@ -450,7 +447,7 @@ function zona(){
   $('#zLg').innerHTML=ser.map(t=>`<span><i style="background:${SC[t]}"></i>${STS.find(x=>x[0]===t)[1]}</span>`).join('');
   const T=L.reduce((a,o)=>({total:a.total+o.total,belum:a.belum+o.belum,sudah:a.sudah+o.sudah,ulang:a.ulang+o.ulang}),{total:0,belum:0,sudah:0,ulang:0});
   $('#zT').innerHTML='<tr><th>Zona</th><th class="r">Total TID</th><th class="r">Belum</th><th class="r">Sudah</th><th class="r">Berulang</th><th class="r">Cakupan</th></tr>'+(L.length?`<tr><td><b>TOTAL</b></td><td class="r"><b>${T.total}</b></td><td class="r"><b>${T.belum}</b></td><td class="r"><b>${T.sudah}</b></td><td class="r"><b>${T.ulang}</b></td><td class="r"><b style="color:var(--gold)">${cv(T)}%</b></td></tr>`+L.map(o=>`<tr><td>${zLab(o.z)}</td><td class="r">${lk(o,'total')}</td><td class="r">${lk(o,'belum')}</td><td class="r">${lk(o,'sudah')}</td><td class="r">${lk(o,'ulang')}</td><td class="r">${cv(o)}%</td></tr>`).join(''):'<tr><td colspan="6"><div class="empty">Tidak ada data</div></td></tr>');
-  $('#zNote').textContent=`Zona diambil dari kolom AR (zone) Data Smash per TID (kunjungan terbaru). Mengikuti slicer Week${S.month==='ALL'?'':' dan Bulan ('+MN()+')'}. Klik angka untuk melihat daftar TID.`;
+  $('#zNote').textContent=`Zona diambil dari kolom AR (zone) Data Smash per TID (kunjungan terbaru, bukan Master Smash). Mengikuti slicer Week${S.month==='ALL'?'':' dan Bulan ('+MN()+')'}. Klik angka untuk melihat daftar TID.`;
 }
 function showZona(z,st){
   const rows=srt(pick(st,S.zk).filter(o=>zoneOf(o.tid)===z),st),lab=`${zLab(z)} · ${STS.find(x=>x[0]===st)[1]}`;
@@ -505,7 +502,7 @@ function parts(){
   $('#partD').innerHTML=`<div class="srcnote" style="margin-bottom:4px">PART DIGANTI (TOP 12)</div>${list(top(g.P,12))}<div class="srcnote" style="margin:14px 0 4px">BABY PART</div>${list(top(g.B,12))}`;
 }
 const rowSt=o=>!o.vc?['a','Belum Kunjungan']:o.aft>=MIN_ULANG?['r','Pending Berulang']:o.aft>0?['a','Pending Lagi 1x']:['g','Sudah Kunjungan'];
-const COLS=[['TID',o=>!ED(o)?esc(o.tid):`<span class="tidl" data-sg="${esc(o.tid)}" title="Klik untuk isi suggest">${esc(o.tid)}</span>`],['Kategori',o=>o.cl||CN[o.cat]],['Region',o=>dash(o.reg)],['Area',o=>esc(o.area)],['Project',o=>dash(o.pj),0,o=>o.pj||''],['Lokasi',o=>dash(o.lok)],['Zona',o=>o.zn?esc(o.zn):'<span class="srcnote">-</span>',1],['Tanggal Message / Date',o=>(o.md||o.dt)?fmtD(o.md||o.dt):'<span class="srcnote">-</span>'],['Frek',o=>o.n,1],['Pending',o=>o.pend,1],['Kunjungan',o=>o.vc,1],['Kunjungan Terakhir',o=>(o.lf||o.hf)?fmtD(o.lf||o.hf):'<span class="srcnote">Belum ada di Data Smash</span>'],['Engineer Terakhir',o=>{const e=o.eng||o.he;return e?esc(e):'<span class="srcnote">-</span>'}],['Action (Kunjungan Terakhir)',o=>{const a=o.la||o.hla;return a?`<div class="act" title="${esc(a)}">${esc(a)}</div>`:'<span class="srcnote">-</span>'}],['Part Diganti (Kunjungan Terakhir)',o=>partNames(o.lp.length?o.lp:(o.hp||[]))],['Baby Part (Kunjungan Terakhir)',o=>babyNames(o.lb.length?o.lb:(o.hb||[]))],['Pending Setelah Kunjungan',o=>o.aft,1],['Status',o=>{const[c,t]=rowSt(o);return `<span class="st ${c}">${t}</span>`}]];
+const COLS=[['TID',o=>!ED(o)?esc(o.tid):`<span class="tidl" data-sg="${esc(o.tid)}" title="Klik untuk isi suggest">${esc(o.tid)}</span>`],['Kategori',o=>o.cl||CN[o.cat]],['Region',o=>dash(o.reg)],['Area',o=>esc(o.area)],['Project',o=>dash(o.pj),0,o=>o.pj||''],['Lokasi',o=>dash(o.lok)],['Zona',o=>{const z=zoneOf(o.tid)||o.zn;return z?esc(z):'<span class="srcnote">-</span>'},1],['Tanggal Message / Date',o=>(o.md||o.dt)?fmtD(o.md||o.dt):'<span class="srcnote">-</span>'],['Frek',o=>o.n,1],['Pending',o=>o.pend,1],['Kunjungan',o=>o.vc,1],['Kunjungan Terakhir',o=>(o.lf||o.hf)?fmtD(o.lf||o.hf):'<span class="srcnote">Belum ada di Data Smash</span>'],['Engineer Terakhir',o=>{const e=o.eng||o.he;return e?esc(e):'<span class="srcnote">-</span>'}],['Action (Kunjungan Terakhir)',o=>{const a=o.la||o.hla;return a?`<div class="act" title="${esc(a)}">${esc(a)}</div>`:'<span class="srcnote">-</span>'}],['Part Diganti (Kunjungan Terakhir)',o=>partNames(o.lp.length?o.lp:(o.hp||[]))],['Baby Part (Kunjungan Terakhir)',o=>babyNames(o.lb.length?o.lb:(o.hb||[]))],['Pending Setelah Kunjungan',o=>o.aft,1],['Status',o=>{const[c,t]=rowSt(o);return `<span class="st ${c}">${t}</span>`}]];
 let SUGG={};try{SUGG=JSON.parse(localStorage.getItem('tidmon_suggest')||'{}')||{}}catch(e){SUGG={}}
 const sgPersist=()=>{try{localStorage.setItem('tidmon_suggest',JSON.stringify(SUGG));return true}catch(e){return false}};
 const sgHtml=t=>SUGG[t]?`<span class="sgt">${esc(SUGG[t].x)}</span>`:'<span class="sgadd">+ isi suggest</span>';
@@ -906,7 +903,9 @@ $('#smRf').onclick=()=>{S.sm='';$('#smQ').value='';$('#smDd').classList.add('hid
 $('#smBack').onclick=()=>{if(HIST.length)goBack();else $('#rf').click()};
 
 // ---- penyimpanan data Smash (IndexedDB, akumulatif) ----
-const smKey=r=>r[5]+'|'+r[0]+'|'+r[1];
+const legKey=r=>r[5]+'|'+r[0]+'|'+r[1];
+// patokan kunjungan = so_number (r[14]); baris lama tanpa so_number tetap memakai kunci lama (incident|wsid|finish)
+const smKey=r=>r[14]?'so:'+r[14]:legKey(r);
 const STORE=new Map(),SLOC=new Map(),SMETA=[],MSTORE=new Map();let IDBOK=false,MSC=null,MSM_BASE=null;
 const IDB={db:null,
  open(){return new Promise((ok,no)=>{if(!window.indexedDB)return no(new Error('IndexedDB tidak tersedia'));let q;try{q=indexedDB.open('tidmon_smash',4)}catch(e){return no(e)}
@@ -917,7 +916,8 @@ const IDB={db:null,
  del(s,ks){return new Promise((ok,no)=>{const t=this.db.transaction(s,'readwrite'),o=t.objectStore(s);ks.forEach(k=>o.delete(k));t.oncomplete=()=>ok();t.onerror=()=>no(t.error)})},
  clear(ss){ss=ss||['rows','loc','meta'];return new Promise((ok,no)=>{const t=this.db.transaction(ss,'readwrite');ss.forEach(s=>t.objectStore(s).clear());t.oncomplete=()=>ok();t.onerror=()=>no(t.error)})}};
 function applyStore(){
-  const m=new Map();(SM_BASE||[]).forEach(r=>m.set(smKey(r),r));STORE.forEach((r,k)=>m.set(k,r));
+  const m=new Map(),lg=new Map(),add=(r,k)=>{const l=legKey(r),p=lg.get(l);if(p!=null&&p!==k){const o=m.get(p);if(o){if(r[14]&&!o[14])m.delete(p);else if(!r[14]&&o[14])return}}m.set(k,r);lg.set(l,k)};
+  (SM_BASE||[]).forEach(r=>add(r,smKey(r)));STORE.forEach((r,k)=>add(r,k));
   DATA.SMASH=[...m.values()].filter(r=>r[1]>='2000');
   for(const [c] of CATS){const em=new Map(evKeyed(c,EV_BASE[c]||[]));EVST.forEach(x=>{if(x.c===c)em.set(x.k,x.r)});DATA[c]=[...em.values()]}
   const l={},bpS={};SLOC.forEach((o,w)=>{l[w]=[o[0],o[1],o[3]||''];if(o[3])bpS[w]=o[3]});DATA.LOC=Object.assign(l,LOC_BASE||{});for(const w in bpS){const a=DATA.LOC[w];if(Array.isArray(a))DATA.LOC[w]=[a[0],a[1],bpS[w]]}
@@ -933,7 +933,9 @@ function smRefreshAll(){applyStore();prep();render();smInfo()}
 async function smMerge(rows,locf,fname){
   let nw=0,up=0,sm=0,bad=0;const putR=[],now=new Date(),d=`${now.getFullYear()}-${two(now.getMonth()+1)}-${two(now.getDate())} ${two(now.getHours())}:${two(now.getMinutes())}`;
   const base=new Map();(SM_BASE||[]).forEach(r=>base.set(smKey(r),r));
-  for(const r of rows){if(!(r[1]>='2000')){bad++;continue}const k=smKey(r),old=STORE.get(k)||base.get(k);
+  for(const r of rows){if(!(r[1]>='2000')){bad++;continue}const k=smKey(r);let old=STORE.get(k)||base.get(k);
+    if(!old&&r[14]){const lk=legKey(r),lo=STORE.get(lk)||base.get(lk);if(lo&&!lo[14])old=lo}
+    if(old&&!r[13]&&old[13])r[13]=old[13];
     if(!old){nw++}else if(JSON.stringify(old)===JSON.stringify(r)){sm++;continue}else up++;
     STORE.set(k,r);putR.push({k,r,u:d})}
   const putL=[];for(const w in locf){const o=locf[w],e=SLOC.get(w);if(!e||(o[2]||'')>=(e[2]||'')){SLOC.set(w,o);putL.push({w,l:o})}else if(!e[3]&&o[3]){e[3]=o[3];putL.push({w,l:e})}}
@@ -1181,7 +1183,7 @@ function parseSmash(wb,re){
     if(!fin||st==='cancel'||en.toLowerCase().startsWith('smash_ce_test'))continue;
     const p=[];for(let k=1;k<=5;k++){const o=g(r,'part_no_old_'+k),n=g(r,'part_no_new_'+k);if(o||n)p.push([n||o+(o&&n&&o!==n?'':''),g(r,'part_ser_old_'+k),g(r,'part_ser_new_'+k)].map((x,i)=>i===0&&o&&n&&o!==n?o+' → '+n:x))}
     const bb=[];for(const k of BPK){const q=parseFloat(g(r,k));if(q>0)bb.push([k.slice(3).replace(/_/g,' '),q])}
-    out.push([g(r,'wsid'),fin,en,g(r,'service_type'),st,g(r,'incident_no'),p,g(r,'area_group'),bb,'','',HA!=null?cell(ws,r,HA).replace(/\r\n?/g,'\n'):'',g(r,'start')])}
+    out.push([g(r,'wsid'),fin,en,g(r,'service_type'),st,g(r,'incident_no'),p,g(r,'area_group'),bb,'','',HA!=null?cell(ws,r,HA).replace(/\r\n?/g,'\n'):'',g(r,'start'),String(H['zone']!=null?g(r,'zone'):cell(ws,r,43)).trim().replace(/^(\d+)\.0+$/,'$1'),String(g(r,'so_number')||'').trim()])}
   return {v:out,HA,HB,locf:loc,loc:Object.fromEntries(Object.entries(loc).map(([k,o])=>[k,[o[0],o[1],o[3]||'']])),hd:Object.keys(H)};
 }
 const nowM=()=>String(new Date().getMonth()+1), nowW=()=>'Week '+Math.min(4,Math.ceil(new Date().getDate()/7));
