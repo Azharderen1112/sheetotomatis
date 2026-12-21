@@ -160,6 +160,7 @@ tr.pr{cursor:pointer}.inl{display:inline-block;height:8px;background:#7DD3C8;bor
  <button class="nav" id="navUp"><i>&#8679;</i>Upload Data</button>
  <button class="nav" id="synBtn" title="Sinkron real-time dengan Google Sheet"><i>&#9729;</i>Sinkron Sheet <span id="synDot" data-k="off" style="margin:0 0 0 6px"></span></button>
  <button class="nav" id="navGh" title="Sinkron data Smash, Parsing dan Master Smash antar perangkat"><i>&#8645;</i>Sinkron Upload <span id="ghDot" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#6b7a90;margin-left:6px"></span></button>
+ <button class="nav" data-nav="zona" title="Rekap TID per Zona (Data Smash kolom AR)"><i>&#9673;</i>Zona</button>
  <button class="nav" id="navBack" disabled><i>&#8592;</i>Kembali</button>
  <div class="cov"><div><span>Cakupan Kunjungan</span><b id="covp">0%</b></div><div class="track"><i id="covb" style="width:0"></i></div></div>
 </aside>
@@ -191,6 +192,16 @@ tr.pr{cursor:pointer}.inl{display:inline-block;height:8px;background:#7DD3C8;bor
   </div>
   <div class="view hide" id="v-area" data-v="area">
    <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap"><div class="slc" style="margin:0"><span class="lb">KATEGORI</span><div class="seg" id="sArea"></div></div><button class="pill" id="areaX">Unduh</button></div><div class="rank" id="rank" style="max-height:480px;overflow:auto;padding-right:6px"></div></div>
+  </div>
+  <div class="view hide" id="v-zona" data-v="zona">
+   <div class="sec">ZONA &middot; DATA SMASH (KOLOM AR)</div>
+   <div class="slc"><span class="lb">WEEK</span><div class="seg" id="sZw"></div></div>
+   <div class="slc"><span class="lb">KATEGORI</span><div class="seg" id="sZk"></div></div>
+   <div class="kpis" id="zKpi"></div>
+   <div class="rowp">
+    <div class="card"><h3>Perbandingan per Zona</h3><div id="zChart"></div><div class="legend" id="zLg"></div></div>
+    <div class="card"><h3><span>Rekap per Zona</span><button class="pill" id="zX">Unduh</button></h3><div class="sc"><table id="zT"></table></div><div class="srcnote" style="margin-top:6px" id="zNote"></div></div>
+   </div>
   </div>
   <div class="view hide" id="v-master" data-v="master">
    <div class="sec">MASTER &middot; DATA ER, TARIK, SETOR, SMASH</div>
@@ -296,7 +307,7 @@ const CCOL={ER:'#d6b27a',SETOR:'#3b82f6',TARIK:'#34d399',ALL:'#a78bfa'};
 const MONTHS=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const STS=[['total','Total TID'],['belum','Belum Kunjungan'],['sudah','Sudah Kunjungan'],['ulang','Pending Berulang']];
 const SC={total:'#d6b27a',belum:'#3b82f6',sudah:'#34d399',ulang:'#f87171'};
-const S={sm:'',ps:'',pcat:'SETOR',rcat:'ER',mcat:'ER',mmonth:'ALL',mq:'',mlim:300,rwk:'Week 2',view:'home',week:'Semua Week',month:'ALL',st:'total',cat:'ALL',acat:'ER',q:''};
+const S={sm:'',ps:'',pcat:'SETOR',rcat:'ER',mcat:'ER',mmonth:'ALL',mq:'',mlim:300,rwk:'Week 2',view:'home',week:'Semua Week',month:'ALL',st:'total',cat:'ALL',acat:'ER',zk:'ALL',q:''};
 const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmtD=d=>{const m=(d||'').match(/^(\d{4})-(\d\d)-(\d\d)(?: (\d\d:\d\d))?/);return m?`${m[3]}/${m[2]}/${m[1]}${m[4]?' '+m[4]:''}`:d||''};
 const seg=(el,items,cur,g)=>{$(el).innerHTML=items.map(([v,l])=>`<button data-g="${g}" data-v="${v}" class="${v===cur?'on':''}">${l}</button>`).join('')};
@@ -369,12 +380,12 @@ function render(){
   seg('#sArea',[['ALL','Semua'],...CATS],S.acat,'acat');seg('#sPw',[['Semua Week','Semua Week'],...WEEKS.map(w=>[w,w])],S.week,'week');seg('#sMc',[...CATS,['SMASH','Smash']],S.mcat,'mcat');seg('#sMm',[['ALL','Semua Bulan'],...MONTHS.map((m,i)=>[String(i+1),m])],S.mmonth,'mmonth');seg('#sSt',[...STS,['dup','Duplikat']],S.st,'st'); seg('#sCat',[['ALL','Semua'],...CATS],S.cat,'cat');
   IDX=new Map();CATS.forEach(([c])=>['total','sudah'].forEach(s=>R[c][s].forEach(o=>IDX.set(o.cat+'|'+o.tid,o))));
   $('#kpis').innerHTML=STS.map(([k,l])=>`<div class="kpi ${S.st===k?'on':''}" data-kpi="${k}"><div class="t">${l}</div><div class="n">${cnt(k,'ALL')}</div><div class="s">${CATS.map(([c,n],i)=>`<span class="tag ${['g','b',''][i]}" data-pop="${k}|${c}">${n} ${R[c][k].length}</span>`).join('')}</div></div>`).join('');
-  document.querySelectorAll('.nav[data-nav]').forEach(b=>b.classList.toggle('on',(S.view==='part'||S.view==='area'||S.view==='smash'||S.view==='parsing'||S.view==='report'||S.view==='master')?b.dataset.nav===S.view:b.dataset.nav===S.st));
+  document.querySelectorAll('.nav[data-nav]').forEach(b=>b.classList.toggle('on',(S.view==='part'||S.view==='area'||S.view==='zona'||S.view==='smash'||S.view==='parsing'||S.view==='report'||S.view==='master')?b.dataset.nav===S.view:b.dataset.nav===S.st));
   document.querySelectorAll('.view').forEach(el=>el.classList.toggle('hide',el.dataset.v!==S.view));
   const be=cnt('belum','ALL'),su=cnt('sudah','ALL'),cv=be+su?Math.round(su/(be+su)*100):0;
   $('#covp').textContent=cv+'%';$('#covb').style.width=cv+'%';
-  $('#homeTop').classList.toggle('hide',['smash','parsing','report','master'].includes(S.view));$('#crumb').textContent={smash:'Smash',parsing:'Parsing',report:'Report',master:'Master'}[S.view]||'Dashboard';
-  chart();donut();ulang();parts();area();table();smash();prs();report();master();updateBack();
+  $('#homeTop').classList.toggle('hide',['smash','parsing','report','master','zona'].includes(S.view));$('#crumb').textContent={zona:'Zona',smash:'Smash',parsing:'Parsing',report:'Report',master:'Master'}[S.view]||'Dashboard';
+  chart();donut();ulang();parts();area();zona();table();smash();prs();report();master();updateBack();
 }
 function chart(){
   const ser=['total','belum','sudah','ulang'],mx=Math.max(1,...CATS.flatMap(([k])=>ser.map(s=>R[k][s].length)));
@@ -411,6 +422,42 @@ function area(){
   const k=S.acat,rows=areaTop(k),mx=rows.length?rows[0][1].n:1;
   $('#rank').innerHTML=rows.map(([a,e],i)=>`<div class="rk" data-ar="${esc(a)}" title="Klik untuk melihat daftar TID"><em>${i+1}</em><div>${esc(a)} <span class="srcnote">&middot; ${e.t.size} TID</span><div class="bar"><i style="width:${e.n/mx*100}%;background:${CCOL[k]}"></i></div></div><b>${e.n}x</b></div>`).join('')||'<div class="empty">Tidak ada data</div>';
 }
+// ---- ZONA: kolom AR (zone) di Data Smash / Master Smash, dipetakan per TID (kunjungan terbaru) ----
+let ZM=null,ZMC=null;
+function zoneMap(){const rows=msmRows();if(ZM&&ZMC===rows)return ZM;ZMC=rows;ZM=new Map();
+  const zi=(MH.SMASH||[]).map(x=>String(x).trim().toLowerCase()).indexOf('zone');if(zi<0)return ZM;const best=new Map();
+  for(const r of rows){const w=String(r[2]==null?'':r[2]).trim();if(!w)continue;const pr=r[3]||[];let z='';
+    for(let i=0;i<pr.length;i+=2)if(pr[i]===zi){z=String(pr[i+1]).trim().replace(/^(\d+)\.0+$/,'$1');break}
+    if(!z)continue;const f=r[1]||'',o=best.get(w);if(!o||f>=o[0])best.set(w,[f,z])}
+  best.forEach((v,k)=>ZM.set(k,v[1]));return ZM}
+const zoneOf=t=>zoneMap().get(String(t).trim())||'';
+const zLab=z=>z?'Zona '+z:'Tanpa Zona';
+function zonaData(){
+  const cats=S.zk==='ALL'?CATS.map(c=>c[0]):[S.zk],m=new Map();
+  for(const c of cats)for(const [st] of STS)for(const o of R[c][st]){const z=zoneOf(o.tid);let e=m.get(z);if(!e)m.set(z,e={z,total:0,belum:0,sudah:0,ulang:0});e[st]++}
+  return [...m.values()].sort((a,b)=>(!a.z)-(!b.z)||a.z.localeCompare(b.z,undefined,{numeric:true}));
+}
+function zona(){
+  if(S.view!=='zona')return;
+  seg('#sZw',[['Semua Week','Semua Week'],...WEEKS.map(w=>[w,w])],S.week,'week');seg('#sZk',[['ALL','Semua'],...CATS],S.zk,'zk');
+  const L=zonaData(),cv=o=>o.belum+o.sudah?Math.round(o.sudah/(o.belum+o.sudah)*100):0,lk=(o,st)=>o[st]?`<span class="tag" data-zp="${o.z||'_'}|${st}" style="cursor:pointer">${o[st]}</span>`:'0';
+  $('#zKpi').innerHTML=L.map(o=>`<div class="kpi"><div class="t">${zLab(o.z)}</div><div class="n" data-zp="${o.z||'_'}|total" style="cursor:pointer">${o.total}</div><div class="s"><span class="tag" data-zp="${o.z||'_'}|belum" style="cursor:pointer">Belum ${o.belum}</span><span class="tag g" data-zp="${o.z||'_'}|sudah" style="cursor:pointer">Sudah ${o.sudah}</span><span class="tag" data-zp="${o.z||'_'}|ulang" style="cursor:pointer">Berulang ${o.ulang}</span></div></div>`).join('')||'<div class="empty">Tidak ada data zona. Upload data Smash yang memuat kolom zone.</div>';
+  const ser=['total','belum','sudah','ulang'],mx=Math.max(1,...L.flatMap(o=>ser.map(t=>o[t]))),W=560,H=250,p=36,bw=26,gw=(W-p-10)/Math.max(L.length,1);
+  let sv=`<svg viewBox="0 0 ${W} ${H}" width="100%">`;
+  for(let i=0;i<=4;i++){const y=H-p-(H-p-24)*i/4;sv+=`<line x1="${p}" x2="${W-6}" y1="${y}" y2="${y}" stroke="#1f2e46"/><text x="${p-6}" y="${y+4}" font-size="10" text-anchor="end" fill="#8795ab">${Math.round(mx*i/4)}</text>`}
+  L.forEach((o,i)=>{const x0=p+gw*i+(gw-(bw+5)*4)/2;ser.forEach((t,j)=>{const v=o[t],h=(H-p-24)*v/mx,x=x0+j*(bw+5);sv+=`<rect x="${x}" y="${H-p-h}" width="${bw}" height="${Math.max(h,0)}" rx="3" fill="${SC[t]}" opacity=".9"/><text x="${x+bw/2}" y="${H-p-h-5}" font-size="10.5" font-weight="600" text-anchor="middle" fill="#e8edf5">${v}</text>`});sv+=`<text x="${p+gw*i+gw/2}" y="${H-12}" font-size="12" text-anchor="middle" fill="#b4bfd0">${zLab(o.z)}</text>`});
+  $('#zChart').innerHTML=sv+'</svg>';
+  $('#zLg').innerHTML=ser.map(t=>`<span><i style="background:${SC[t]}"></i>${STS.find(x=>x[0]===t)[1]}</span>`).join('');
+  const T=L.reduce((a,o)=>({total:a.total+o.total,belum:a.belum+o.belum,sudah:a.sudah+o.sudah,ulang:a.ulang+o.ulang}),{total:0,belum:0,sudah:0,ulang:0});
+  $('#zT').innerHTML='<tr><th>Zona</th><th class="r">Total TID</th><th class="r">Belum</th><th class="r">Sudah</th><th class="r">Berulang</th><th class="r">Cakupan</th></tr>'+(L.length?`<tr><td><b>TOTAL</b></td><td class="r"><b>${T.total}</b></td><td class="r"><b>${T.belum}</b></td><td class="r"><b>${T.sudah}</b></td><td class="r"><b>${T.ulang}</b></td><td class="r"><b style="color:var(--gold)">${cv(T)}%</b></td></tr>`+L.map(o=>`<tr><td>${zLab(o.z)}</td><td class="r">${lk(o,'total')}</td><td class="r">${lk(o,'belum')}</td><td class="r">${lk(o,'sudah')}</td><td class="r">${lk(o,'ulang')}</td><td class="r">${cv(o)}%</td></tr>`).join(''):'<tr><td colspan="6"><div class="empty">Tidak ada data</div></td></tr>');
+  $('#zNote').textContent=`Zona diambil dari kolom AR (zone) Data Smash per TID (kunjungan terbaru). Mengikuti slicer Week${S.month==='ALL'?'':' dan Bulan ('+MN()+')'}. Klik angka untuk melihat daftar TID.`;
+}
+function showZona(z,st){
+  const rows=srt(pick(st,S.zk).filter(o=>zoneOf(o.tid)===z),st),lab=`${zLab(z)} · ${STS.find(x=>x[0]===st)[1]}`;
+  POP={all:rows,rows,st,lab,cat:S.zk,cols:colsFor(st,S.zk),name:`TID_${zLab(z).replace(/\s/g,'_')}_${st}_${S.week.replace(/\s/g,'_')}.xlsx`};
+  $('#popQ').value='';popFilter();$('#pop').classList.remove('hide');updateBack();
+}
+$('#zX').onclick=()=>{const L=zonaData();dl(L,`Rekap_Zona_${S.zk}_${S.week.replace(/\s/g,'_')}.xlsx`,[['Zona',o=>zLab(o.z)],['Kategori',o=>S.zk==='ALL'?'Semua':CN[S.zk]],['Week',o=>S.week],['Total TID',o=>o.total,1],['Belum Kunjungan',o=>o.belum,1],['Sudah Kunjungan',o=>o.sudah,1],['Pending Berulang',o=>o.ulang,1]])};
 function areaRows(key,area){
   const all=S.week==='Semua Week',out=[];
   for(const k of (key==='ALL'?CATS.map(c=>c[0]):[key])){const g=new Map();
@@ -548,6 +595,7 @@ function dl(rows,name,cols){
   a.download=name.replace(/\.csv$/i,'.xlsx');document.body.appendChild(a);a.click();a.remove()}
 document.addEventListener('click',e=>{
   const ar=e.target.closest('[data-ar]');if(ar&&!e.target.closest('#pop')){showArea(S.acat,ar.dataset.ar);return}
+  const zp=e.target.closest('[data-zp]');if(zp){const[z,st]=zp.dataset.zp.split('|');showZona(z==='_'?'':z,st);return}
   const p=e.target.closest('[data-pop]');if(p){const[s,c]=p.dataset.pop.split('|');showPop(s,c);return}
   const kp=e.target.closest('[data-kpi]');if(kp){showPop(kp.dataset.kpi,'ALL');return}
   if(e.target.closest('#popX')||e.target===$('#pop')){closePop();return}
@@ -564,7 +612,7 @@ document.addEventListener('click',e=>{
   const n=e.target.closest('[data-nav]');if(!n)return;const v=n.dataset.nav;
   const snap={view:S.view,st:S.st,cat:S.cat,acat:S.acat};
   if(['total','belum','sudah','ulang'].includes(v))S.st=v;
-  S.view={total:'list',belum:'list',sudah:'list',ulang:'ulang',part:'part',area:'area',smash:'smash',parsing:'parsing',report:'report',master:'master'}[v];
+  S.view={total:'list',belum:'list',sudah:'list',ulang:'ulang',part:'part',area:'area',zona:'zona',smash:'smash',parsing:'parsing',report:'report',master:'master'}[v];
   if(snap.view!==S.view||snap.st!==S.st){HIST.push(snap);if(HIST.length>30)HIST.shift()}
   render();
   if(S.view==='smash'||S.view==='parsing'){window.scrollTo({top:0,behavior:'smooth'});$(S.view==='smash'?'#smQ':'#prQ').focus({preventScroll:true})}else $('#v-'+S.view).scrollIntoView({behavior:'smooth',block:'start'});
@@ -611,7 +659,7 @@ function openSg(t,mode){
   SGT=t;const o=sgFind(t),s=MP[t];
   $('#sgX').placeholder=SGM==='rs'?'Tulis alasan part tidak diganti pada kunjungan ini...':'Tulis suggest / rencana tindak lanjut untuk TID ini...';
   $('#sgT').textContent=LB+' · TID '+t;
-  $('#sgI').textContent=o?[o.lok||o.area,o.reg,o.zn?'Zona '+o.zn:'',o.dt?(o.cat==='ER'?'Message ':'Date ')+fmtD(o.dt):'',`Frek ${o.n} · Pending ${o.pend}`].filter(Boolean).join(' · '):'';
+  $('#sgI').textContent=o?[o.lok||o.area,o.reg,(zoneOf(t)||o.zn)?'Zona '+(zoneOf(t)||o.zn):'',o.dt?(o.cat==='ER'?'Message ':'Date ')+fmtD(o.dt):'',`Frek ${o.n} · Pending ${o.pend}`].filter(Boolean).join(' · '):'';
   $('#sgE').innerHTML='';$('#sgH').innerHTML=SGM==='rs'?'':sgHist(t);document.querySelector('#sgm .sgbox').classList.toggle('big',SGM!=='rs');
   $('#sgX').value=s?s.x:'';$('#sgS').textContent=s?'Terakhir disimpan '+new Date(s.ts).toLocaleString('id-ID',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'Belum ada isian';
   $('#sgD').style.display=s?'':'none';$('#sgm').classList.remove('hide');setTimeout(()=>$('#sgX').focus(),30);
