@@ -166,7 +166,7 @@ tr.pr{cursor:pointer}.inl{display:inline-block;height:8px;background:#7DD3C8;bor
 </aside>
 <section>
  <div class="top"><div class="crumb" id="crumb">Dashboard</div>
-  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="pill" id="rf" title="Kembali ke tampilan awal"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#d6b27a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>Refresh</button><span class="pill" id="today"></span><button class="pill gold" id="upBtn">Upload Data</button></div></div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="pill" id="rf" title="Kembali ke tampilan awal"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#d6b27a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>Refresh</button><span class="pill" id="today"></span><button class="pill gold" id="srBtn" title="Cari TID: Master ER, Komplen Tarik, Komplen Setor, histori Smash, part, baby part dan parsing"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>Search</button></div></div>
  <main>
   <div id="homeTop">
   <div class="slc"><span class="lb">BULAN</span><div class="seg" id="sMonth"></div></div>
@@ -286,6 +286,7 @@ tr.pr{cursor:pointer}.inl{display:inline-block;height:8px;background:#7DD3C8;bor
 <label class="fl">Token GitHub (Fine-grained, izin Contents: Read and write)<input id="ghT" type="password" autocomplete="off" placeholder="github_pat_..."></label>
 <div class="msg" id="ghM"></div>
 <div class="sgf"><span class="srcnote" id="ghS"></span><span><button class="pill" id="ghTx">Hapus token</button><button class="pill" id="ghX">Tutup</button><button class="pill" id="ghPl">Ambil sekarang</button><button class="pill gold" id="ghPs">Simpan ke GitHub</button></span></div></div></div>
+<div id="srm" class="pop hide" style="z-index:20"><div class="sgbox big"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h3 style="margin:0">Search TID</h3><input id="srQ" class="mq" placeholder="Ketik TID, lalu Enter..." autocomplete="off" style="flex:1;min-width:180px"><button class="pill gold" id="srGo">Search</button><button class="pill" id="srC">Tutup</button></div><div class="srcnote" id="srI" style="margin-top:8px"></div><div id="srH" class="sgh"></div></div></div>
 <div id="sgm" class="pop hide" style="z-index:20"><div class="sgbox"><h3 id="sgT"></h3><div class="srcnote" id="sgI"></div><div id="sgE" class="sge"></div><div id="sgH" class="sgh"></div><textarea id="sgX" placeholder="Tulis suggest / rencana tindak lanjut untuk TID ini..."></textarea><div class="sgf"><span class="srcnote" id="sgS"></span><div><button class="pill" id="sgD">Hapus</button><button class="pill" id="sgC">Batal</button><button class="pill gold" id="sgOk">Simpan</button></div></div></div></div>
 <div id="toast" class="msg" style="display:none"></div>
 <div id="pop" class="pop hide"><div class="popc"><div class="poph"><h3 id="popT"></h3><div style="display:flex;gap:8px;align-items:center"><input id="popQ" type="search" placeholder="Search TID, region, area, lokasi..." autocomplete="off" style="width:260px;background:#0d1729;border:1px solid var(--bd);border-radius:10px;color:var(--tx);padding:9px 12px;font:inherit;font-size:13px"><button class="pill" id="popCsv">Unduh Excel</button><button class="pill gold" id="popX">Tutup &#10005;</button></div></div><div class="sc" id="popB"></div></div></div>
@@ -661,10 +662,12 @@ function openSg(t,mode){
   $('#sgX').value=s?s.x:'';$('#sgS').textContent=s?'Terakhir disimpan '+new Date(s.ts).toLocaleString('id-ID',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'Belum ada isian';
   $('#sgD').style.display=s?'':'none';$('#sgm').classList.remove('hide');setTimeout(()=>$('#sgX').focus(),30);
 }
-function sgHist(t){
+// riwayat kunjungan hanya dari Data Smash (upload sheet Filter), tanpa Master Smash
+const visData=t=>[...(VISALL.get(String(t).trim())||[])].sort((p,q)=>tk(q.f||q.s)-tk(p.f||p.s)||tk(q.s)-tk(p.s));
+function sgHist(t,ds){
   const E=[],h=(a,x)=>x?`<tr>${a.map(v=>`<td>${v}</td>`).join('')}</tr>`:'';
   const dd=d=>d?fmtD(d):'<span class="srcnote">-</span>',tb=(th,rows,n,msg)=>`<div class="sgsc"><table class="sgtb"><tr>${th.map(x=>`<th${x[1]?' class="r"':''}>${x[0]}</th>`).join('')}</tr>${rows.length?rows.join(''):`<tr><td class="empty" colspan="${th.length}">${msg}</td></tr>`}</table></div>`;
-  const v=visHist(t).reverse(),lc=LOCM.get(t),lok=lc&&lc[0]?esc(lc[0]):'<span class="srcnote">-</span>';
+  const v=(ds?visData(t):visHist(t)).reverse(),lc=LOCM.get(t),lok=lc&&lc[0]?esc(lc[0]):'<span class="srcnote">-</span>';
   // 1. tanggal kejadian
   const ev=[...IDX.values()].filter(x=>x.tid===t&&(x.evs||[]).length).map(x=>{const a=[...x.evs].filter(Boolean).sort();const ecm=new Map();(x.ecs||[]).forEach(([d,c])=>{(ecm.get(d)||ecm.set(d,[]).get(d)).push(c)});
     return `<tr><td>${esc(CN[x.cat])}</td><td>${x.cat==='ER'?'Tanggal Elastic ER':'Date Komplen'}</td><td>${a.length}x</td><td>${a.map(d=>fmtD(d)+(ecm.has(d)?' <b>['+esc(ecm.get(d).join(', '))+']</b>':'')).join(' &middot; ')}</td></tr>`});
@@ -683,6 +686,18 @@ function sgHist(t){
     return `<div style="margin-bottom:10px"><div class="srcnote" style="margin:4px 0">${esc(n)} &middot; ${rows.length} baris</div><div class="sgsc" style="max-height:230px"><table class="sgtb"><tr>${hd.map(x=>`<th>${esc(x)}</th>`).join('')}</tr>${rows.slice(0,200).map(r=>{const f=mFull(c,r,(MH[c]||[]).length);return `<tr>${ci.map(i=>`<td>${f[i]==null||f[i]===''?'<span class="srcnote">-</span>':esc(f[i])}</td>`).join('')}</tr>`}).join('')}</table></div></div>`}).join('');
     E.push(`<h4>Data Master <small>baris ER / Komplen Tarik / Komplen Setor untuk TID ini</small></h4>`+(blocks||'<div class="sgsc"><table class="sgtb"><tr><td class="empty">Tidak ada data Master untuk TID ini.</td></tr></table></div>'))}
   return E.join('')}
+// ---- SEARCH TID: Master ER / Komplen Tarik / Komplen Setor + histori Smash, part, baby part, parsing ----
+function srRun(){
+  const t=$('#srQ').value.trim();
+  if(!t){$('#srI').textContent='Ketik TID terlebih dulu.';$('#srH').innerHTML='';return}
+  const o=sgFind(t),lc=LOCM.get(t),z=zoneOf(t)||(o&&o.zn)||'';
+  $('#srI').textContent=['TID '+t,(o&&(o.lok||o.area))||(lc&&lc[0])||'',o&&o.reg,z?'Zona '+z:''].filter(Boolean).join(' · ');
+  $('#srH').innerHTML=sgHist(t,true);
+}
+const srOpen=()=>{$('#srm').classList.remove('hide');setTimeout(()=>$('#srQ').focus(),30)},srClose=()=>$('#srm').classList.add('hide');
+$('#srBtn').onclick=srOpen;$('#srGo').onclick=srRun;$('#srC').onclick=srClose;
+$('#srQ').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();srRun()}else if(e.key==='Escape')srClose()});
+$('#srm').addEventListener('mousedown',e=>{if(e.target===$('#srm'))srClose()});
 const closeSg=()=>$('#sgm').classList.add('hide');
 function sgUpdateCells(t){document.querySelectorAll(`[data-rsc="${CSS.escape(t)}"]`).forEach(el=>el.innerHTML=rsHtml(t));document.querySelectorAll(`[data-sgc="${CSS.escape(t)}"]`).forEach(el=>el.innerHTML=sgHtml(t));document.querySelectorAll(`[data-sgd="${CSS.escape(t)}"]`).forEach(el=>el.innerHTML=sgDHtml(t))}
 function sgSave(del){
@@ -1139,7 +1154,7 @@ const up=$('#up');let toastT=0;
 const msg=(t,c)=>{const e=$('#toast');e.textContent=t;e.className='msg '+(c||'');e.style.display='';clearTimeout(toastT);if(c==='o')toastT=setTimeout(()=>e.style.display='none',12000)};
 $('#toast').onclick=()=>$('#toast').style.display='none';
 const openUp=()=>{$('#file').click()};
-['#upBtn','#navUp'].forEach(s=>$(s).onclick=openUp);
+['#navUp'].forEach(s=>$(s).onclick=openUp);
 $('#closeUp').onclick=()=>up.classList.add('hide');
 $('#useDef').onclick=()=>up.classList.add('hide');
 $('#file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)mLoad(f)};
