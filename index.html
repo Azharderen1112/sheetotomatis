@@ -178,7 +178,7 @@ tr.pr{cursor:pointer}.inl{display:inline-block;height:8px;background:#7DD3C8;bor
   </div>
   </div>
   <div class="view hide" id="v-ulang" data-v="ulang">
-  <div class="sec" id="ulangSec">TID PENDING BERULANG (SETELAH KUNJUNGAN SMASH FINISH)</div>
+  <div class="sec" id="ulangSec">TID PENDING BERULANG (SUDAH ADA ER/KOMPLEN SEBELUM KUNJUNGAN, TERKENA &ge;3x DALAM 10 HARI SETELAH FINISH)</div>
   <div class="grid3" id="ulangGrid"></div>
   <div class="card" style="margin-bottom:14px"><h3>Engineer dengan TID Berulang <small class="srcnote">(engineer kunjungan terakhir, dari SMASH)</small></h3><div id="engRank"></div></div>
   </div>
@@ -214,7 +214,8 @@ tr.pr{cursor:pointer}.inl{display:inline-block;height:8px;background:#7DD3C8;bor
    <div class="slc"><span class="lb">BULAN</span><div class="seg" id="sRM"></div></div>
    <div class="slc"><span class="lb">KATEGORI</span><div class="seg" id="sRc"></div></div>
    <div class="slc"><span class="lb">WEEK</span><div class="seg" id="sRw"></div></div>
-   <div class="card"><h3><span id="rpT">Report</span><span style="display:flex;gap:10px;align-items:center"><small id="rpN"></small><button class="pill" id="rpX">Unduh Excel</button></span></h3><div class="sc" style="max-height:620px"><table id="rpTb"></table></div></div>
+   <div class="sm-top" style="margin-bottom:10px"><div class="sm-s"><div class="in"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8795ab" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="rpQ" placeholder="Search TID atau lokasi..." autocomplete="off"></div><button class="pill gold" id="rpGo">Cari</button></div></div>
+    <div class="card"><h3><span id="rpT">Report</span><span style="display:flex;gap:10px;align-items:center"><small id="rpN"></small><button class="pill" id="rpX">Unduh Excel</button></span></h3><div class="sc" style="max-height:620px"><table id="rpTb"></table></div></div>
   </div>
   <div class="view hide" id="v-smash" data-v="smash">
    <div class="sec">SMASH &middot; RIWAYAT KUNJUNGAN PER TID</div>
@@ -343,8 +344,10 @@ function enrich(o){
       const H=!v.length?(VISALL.get(o.tid)||[]):[],f1=fn=>H.find(fn);o.hf=H.length?H[0].f:'';const e1=f1(x=>x.e),a1=f1(x=>x.ac),p1=f1(x=>(x.p||[]).length),b1=f1(x=>(x.bb||[]).length);
       o.he=H.length?(e1?e1.e:'(tidak tercatat)'):'';o.hla=a1?a1.ac:'';o.hp=p1?p1.p:[];o.hb=b1?b1.bb:[]}
     const l0=o.lf?Date.parse(o.lf.slice(0,10)):0,all=o.lf?(o.evs||[]).filter(d=>d&&(d.length>10?d>o.lf:d>o.lf.slice(0,10))).sort():[];
-    // Berulang = dalam 10 hari setelah finish terakhir (Smash) TID kena komplain lagi >= 2x
+    // Berulang = sebelum finish terakhir sudah ada ER/komplen, lalu dalam 10 hari setelah finish terkena lagi >= 3x. Jika sebelum finish belum ada kejadian = Pending (bukan Berulang)
     const a=all.filter(d=>Math.floor((Date.parse(d.slice(0,10))-l0)/864e5)<=WIN_ULANG);o.aftAll=all.length;o.aft=a.length;o.ad=a.length?a[a.length-1]:'';
+    // sebelum kunjungan terakhir: kejadian ER / komplen yang sudah ada sebelum (atau pada hari) finish. Tanpa itu, kejadian setelah finish = 'Pending' (baru), bukan 'Pending Berulang'
+    o.pre=o.lf?(o.evs||[]).filter(d=>d&&(d.length>10?d<=o.lf:d<=o.lf.slice(0,10))).length:0;o.pnd=!!(o.vc>0&&o.aft>=MIN_ULANG&&!o.pre);
 }
 function calc(key,wk,mo){
   wk=wk||S.week;mo=mo||S.month;const all=wk==='Semua Week',g=new Map();
@@ -355,7 +358,7 @@ function calc(key,wk,mo){
   for(const o of g.values()){ if(o.n<4)continue;
     enrich(o);
     L.push(o)}
-  return {total:L,belum:L.filter(o=>!o.vc),sudah:L.filter(o=>o.vc>0),ulang:L.filter(o=>o.vc>0&&o.aft>=MIN_ULANG)};
+  return {total:L,belum:L.filter(o=>!o.vc),sudah:L.filter(o=>o.vc>0),ulang:L.filter(o=>o.vc>0&&o.aft>=MIN_ULANG&&o.pre>0)};
 }
 const cnt=(st,k)=>k==='ALL'?CATS.reduce((a,[c])=>a+R[c][st].length,0):R[k][st].length;
 const acc=(o,r)=>{const d=evD(r,o.cat),w=evW(r,o.cat);o.n+=w;if(r[2]==='Pending'){o.pend+=w;for(let i=0;i<w;i++)o.ev.push(d)}if(d&&(!o.dt||d>o.dt)){o.dt=d;o.ls=r[2];o.ec=r[7]||''}if(r[5]&&(!o.md||r[5]>o.md))o.md=r[5];if(r[8]&&d>=(o.dp||'')){const pi=hIdx(o.cat,/^project$/);if(pi>=0&&r[8][pi]){o.pj=String(r[8][pi]);o.dp=d}}if(!o.zn&&r[6])o.zn=r[6];const E=o.evs||(o.evs=[]);for(let i=0;i<w;i++)E.push(d);if(r[7])(o.ecs||(o.ecs=[])).push([d,r[7]])};
@@ -502,7 +505,7 @@ function parts(){
   const list=a=>a.map(([n,c])=>`<div class="eng"><span>${esc(n)}</span><b>${c}</b></div>`).join('')||'<div class="empty">Tidak ada data</div>';
   $('#partD').innerHTML=`<div class="srcnote" style="margin-bottom:4px">PART DIGANTI (TOP 12)</div>${list(top(g.P,12))}<div class="srcnote" style="margin:14px 0 4px">BABY PART</div>${list(top(g.B,12))}`;
 }
-const rowSt=o=>!o.vc?['a','Belum Kunjungan']:o.aft>=MIN_ULANG?['r','Pending Berulang']:o.aft>0?['a','Pending Lagi 1x']:['g','Sudah Kunjungan'];
+const rowSt=o=>!o.vc?['a','Belum Kunjungan']:o.pnd?['a','Pending']:o.aft>=MIN_ULANG?['r','Pending Berulang']:o.aft>0?['a','Pending Lagi 1x']:['g','Sudah Kunjungan'];
 const COLS=[['TID',o=>!ED(o)?esc(o.tid):`<span class="tidl" data-sg="${esc(o.tid)}" title="Klik untuk isi suggest">${esc(o.tid)}</span>`],['Kategori',o=>o.cl||CN[o.cat]],['Region',o=>dash(o.reg)],['Area',o=>esc(o.area)],['Project',o=>dash(o.pj),0,o=>o.pj||''],['Lokasi',o=>dash(o.lok)],['Zona',o=>{const z=zoneOf(o.tid)||o.zn;return z?esc(z):'<span class="srcnote">-</span>'},1],['Tanggal Message / Date',o=>(o.md||o.dt)?fmtD(o.md||o.dt):'<span class="srcnote">-</span>'],['Frek',o=>o.n,1],['Pending',o=>o.pend,1],['Kunjungan',o=>o.vc,1],['Kunjungan Terakhir',o=>(o.lf||o.hf)?fmtD(o.lf||o.hf):'<span class="srcnote">Belum ada di Data Smash</span>'],['Engineer Terakhir',o=>{const e=o.eng||o.he;return e?esc(e):'<span class="srcnote">-</span>'}],['Action (Kunjungan Terakhir)',o=>{const a=o.la||o.hla;return a?`<div class="act" title="${esc(a)}">${esc(a)}</div>`:'<span class="srcnote">-</span>'}],['Part Diganti (Kunjungan Terakhir)',o=>partNames(o.lp.length?o.lp:(o.hp||[]))],['Baby Part (Kunjungan Terakhir)',o=>babyNames(o.lb.length?o.lb:(o.hb||[]))],['Pending Setelah Kunjungan',o=>o.aft,1],['Status',o=>{const[c,t]=rowSt(o);return `<span class="st ${c}">${t}</span>`}]];
 let SUGG={};try{SUGG=JSON.parse(localStorage.getItem('tidmon_suggest')||'{}')||{}}catch(e){SUGG={}}
 const sgPersist=()=>{try{localStorage.setItem('tidmon_suggest',JSON.stringify(SUGG));return true}catch(e){return false}};
@@ -691,7 +694,7 @@ function srRun(){
   const t=$('#srQ').value.trim();
   if(!t){$('#srI').textContent='Ketik TID terlebih dulu.';$('#srH').innerHTML='';return}
   const o=sgFind(t),lc=LOCM.get(t),z=zoneOf(t)||(o&&o.zn)||'';
-  $('#srI').textContent=['TID '+t,(o&&(o.lok||o.area))||(lc&&lc[0])||'',o&&o.reg,z?'Zona '+z:''].filter(Boolean).join(' · ');
+  $('#srI').textContent=['TID '+t,(o&&(o.lok||o.area))||(lc&&lc[0])||'',o&&o.reg,z?'Zona '+z:'','Data Smash dimuat: '+DATA.SMASH.length.toLocaleString('id-ID')+' kunjungan ('+visData(t).length+' untuk TID ini)'].filter(Boolean).join(' · ');
   $('#srH').innerHTML=sgHist(t,true);
 }
 const srOpen=()=>{$('#srm').classList.remove('hide');setTimeout(()=>$('#srQ').focus(),30)},srClose=()=>$('#srm').classList.add('hide');
@@ -775,14 +778,17 @@ function report(){
   seg('#sRw',[['Semua Week','Semua Week'],...WEEKS.map(w=>[w,w])],S.rwk,'rwk');
   const L=calc(S.rcat,S.rwk,S.month).total;
   L.sort((a,b)=>(b.n-a.n)||(!!b.vc-!!a.vc)||(b.lf||'').localeCompare(a.lf||'')||a.tid.localeCompare(b.tid));
+  const all0=L.length,rq=(S.rq||'').trim().toLowerCase();
+  if(rq){for(let i=L.length-1;i>=0;i--){const o=L[i];if(!`${o.tid} ${o.lok||''} ${o.area||''} ${o.reg||''}`.toLowerCase().includes(rq))L.splice(i,1)}}
   RPR=L;const sd=L.filter(o=>o.vc).length;
   $('#rpT').textContent=`${CN[S.rcat]} | ${S.rwk} | ${S.month==='ALL'?'Semua Bulan':MONTHS[S.month-1]}`;
-  $('#rpN').textContent=`${L.length} TID · ${sd} sudah kunjungan · ${L.length-sd} belum`;
+  $('#rpN').textContent=`${rq?L.length+' dari '+all0:L.length} TID · ${sd} sudah kunjungan · ${L.length-sd} belum`;
   {shBuild();const ix=SHIX[S.rcat]||{},col=i=>{if(i<0)return 'tidak ditemukan';let n=i+1,t='';while(n>0){const m=(n-1)%26;t=String.fromCharCode(65+m)+t;n=Math.floor((n-1)/26)}return 'kolom '+t+' "'+((MH[S.rcat]||[])[i]||'')+'"'};$('#rpN').title='Kolom Google Sheet yang dibaca: Tindak Lanjut = '+col(ix.tl)+'; Action = dari Master Smash'+'; Nama Part = '+col(ix.np)+'; Tanggal = '+col(ix.dt)+'; Part = '+col(ix.pt)+'; Notes = '+col(ix.nt)}
   $('#rpTb').innerHTML='<tr>'+RCOLS.map(c=>`<th>${c[0]}</th>`).join('')+'</tr>'+
     (L.length?L.slice(0,2000).map(o=>'<tr>'+RCOLS.map(c=>`<td>${c[1](o)}</td>`).join('')+'</tr>').join(''):`<tr><td colspan="${RCOLS.length}" class="empty">Tidak ada data</td></tr>`);
 }
 
+$('#rpQ').addEventListener('input',e=>{S.rq=e.target.value;report()});$('#rpGo').onclick=()=>{S.rq=$('#rpQ').value;report()};
 let RPK='';
 const rpF={tl:'#rpmTl',kt:'#rpmKt',np:'#rpmNp',as:'#rpmAs',ac:'#rpmAc'};
 function openRp(key,f){
@@ -1224,7 +1230,7 @@ function load(file){
   fr.readAsArrayBuffer(file);
 }
 const setToday=()=>{$('#today').textContent=new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});};setToday();
-$('#rf').onclick=()=>{HIST.length=0;S.view='home';S.st='total';S.cat='ALL';S.acat='ER';S.month=defMonth();S.week=defWeek();S.q='';$('#q').value='';S.sm='';$('#smQ').value='';S.ps='';$('#prQ').value='';closePop();setToday();render();window.scrollTo({top:0,behavior:'smooth'})};
+$('#rf').onclick=()=>{HIST.length=0;S.view='home';S.st='total';S.cat='ALL';S.acat='ER';S.month=defMonth();S.week=defWeek();S.q='';$('#q').value='';S.rq='';$('#rpQ').value='';S.sm='';$('#smQ').value='';S.ps='';$('#prQ').value='';closePop();setToday();render();window.scrollTo({top:0,behavior:'smooth'})};
 const CLOUD_DEFAULT={url:'https://script.google.com/macros/s/AKfycbyu4ulp58yjRqkod_QlQg00IoVvKlLF8MV6AS7buOJP50C8HzUtDXG_euio_7psFWX3/exec',token:'',user:''};
 // ---- Sinkron Google Apps Script
 const CLK='tidmon_cloud',OBK='tidmon_outbox';
