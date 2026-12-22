@@ -768,7 +768,9 @@ const RCOLS=[
  ['Tanggal Kunjungan',o=>{const e=eff(o);return e?fmtD(e.f):shv(o,'dt')?shc(fmtD(shv(o,'dt'))):NA},0,o=>{const e=eff(o);return e?fmtD(e.f):shv(o,'dt')?fmtD(shv(o,'dt')):''}],
  ['Alasan Tidak Ganti Part',rcl('as'),0,rtx('as')],
  ['Action',rcl('ac'),0,rtx('ac')],
- ['Part',o=>shv(o,'pt')?shc(shv(o,'pt')):NA,0,o=>shv(o,'pt')]
+ ['Part',o=>shv(o,'pt')?shc(shv(o,'pt')):NA,0,o=>shv(o,'pt')],
+ // Suggest = isian dari halaman Belum Kunjungan (SUGG per TID); kosong tetap '-'
+ ['Suggest',o=>{const x=((SUGG[o.tid]||{}).x||'').trim();return x?`<span class="sgt">${esc(x)}</span>`:NA},0,o=>((SUGG[o.tid]||{}).x||'').trim()]
 ];
 let RPR=[];
 function report(){
