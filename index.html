@@ -638,9 +638,22 @@ const evDay=r=>String(r[5]||'').slice(0,10);
 const evKeyed=(c,rows)=>{const g=new Map(),out=[];rows.forEach(r=>{const b=c+'|'+r[0]+'|'+evDay(r);if(!g.has(b))g.set(b,[]);g.get(b).push(r)});
   g.forEach((a,b)=>{a.sort((x,y)=>String(x[5]).localeCompare(String(y[5])));a.forEach((r,i)=>out.push([b+'|'+i,r]))});return out};
 const evSig=r=>JSON.stringify([r[0],r[1],r[2],r[3],r[4],r[5],r[6]||'',r[7]||'',r[8]||null]);
+// Kategori yang sudah diambil penuh dari Google Sheet: data bawaan dan salinan lama tidak dipakai lagi
+let EVFULL=[];try{EVFULL=JSON.parse(localStorage.getItem('tidmon_full')||'[]')||[]}catch(e){}
+const evBase=c=>EVFULL.includes(c)&&EVST.size?[]:EV_BASE[c]||[];
+async function evReplace(d,cats){
+  let nw=0,up=0,sm=0;const put=[],del=[],next=new Map();
+  for(const c of cats)for(const [k,r] of evKeyed(c,d[c]||[]))next.set(k,{k,c,r});
+  EVST.forEach((o,k)=>{if(cats.includes(o.c)&&!next.has(k))del.push(k)});
+  next.forEach((o,k)=>{const old=EVST.get(k);if(!old)nw++;else if(evSig(old.r)===evSig(o.r)){sm++;return}else up++;put.push(o)});
+  del.forEach(k=>EVST.delete(k));put.forEach(o=>EVST.set(o.k,o));up+=del.length;
+  if(cats.some(c=>!EVFULL.includes(c))){EVFULL=[...new Set([...EVFULL,...cats])];up++;try{localStorage.setItem('tidmon_full',JSON.stringify(EVFULL))}catch(e){}}
+  if(IDBOK){if(del.length)await IDB.del('ev',del);if(put.length)await IDB.put('ev',put)}
+  return {nw,up,sm};
+}
 async function evMerge(d){
   let nw=0,up=0,sm=0;const put=[],base=new Map();
-  for(const [c] of CATS)evKeyed(c,EV_BASE[c]||[]).forEach(([k,r])=>base.set(k,r));
+  for(const [c] of CATS)evKeyed(c,evBase(c)).forEach(([k,r])=>base.set(k,r));
   for(const [c] of CATS)for(const [k,r] of evKeyed(c,d[c]||[])){
     const old=(EVST.get(k)||{}).r||base.get(k);
     if(!old)nw++;else if(evSig(old)===evSig(r)){sm++;continue}else up++;
@@ -652,7 +665,7 @@ function evInfo(){const n=EVST.size;$('#evInfo').innerHTML=n?`Tersimpan dari upl
 document.addEventListener('click',async e=>{if(!e.target.closest('#evRs'))return;
   if(!confirm(`Hapus ${EVST.size.toLocaleString('id-ID')} kejadian ER dan Komplen hasil upload Master (beserta Master Smash) yang tersimpan? Data bawaan tetap ada. Data Smash dihapus lewat halaman Smash.`))return;
   try{if(IDBOK)await IDB.clear(['ev','msm'])}catch(err){}
-  EVST.clear();MSTORE.clear();MSC=null;applyStore();prep();S.month=defMonth();S.week=defWeek();render();evInfo()});
+  EVST.clear();EVFULL=[];try{localStorage.removeItem('tidmon_full')}catch(e){}MSTORE.clear();MSC=null;applyStore();prep();S.month=defMonth();S.week=defWeek();render();evInfo()});
 (function(){const H=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'],z=n=>String(n).padStart(2,'0'),tick=()=>{const d=new Date(),e=document.getElementById('jam');if(e)e.innerHTML=`${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}<small>${H[d.getDay()]}, ${d.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}</small>`};tick();setInterval(tick,1000)})();
 function sgFind(t){for(const o of IDX.values())if(o.tid===t)return o;return null}
 function openSg(t,mode){
@@ -848,7 +861,9 @@ async function ingestWb(wb,label,quiet){
   if(!got.length&&!sm&&!sf)throw new Error('Sheet ER, Komplen Tarik, Komplen Setor, atau Smash tidak ditemukan di '+label);
   if(sf&&sf.hd)MH.SMASH=sf.hd;
   try{localStorage.tidmon_mh=JSON.stringify(MH)}catch(e){}
-  const ev=got.length?await evMerge(d):{nw:0,up:0,sm:0},m=sm?await smMerge(sm.v,sm.locf,label):null,ms=sf?await msMerge(sf):null;
+  // Sinkron Google Sheet = isi penuh sheet, menggantikan data lama. Upload file manual tetap menambah.
+  const full=label!=='Google Sheet'?[]:[...(d.ER?['ER']:[]),...(d.SETOR||d.TARIK?['SETOR','TARIK']:[])];
+  const ev=full.length?await evReplace(d,full):got.length?await evMerge(d):{nw:0,up:0,sm:0},m=sm?await smMerge(sm.v,sm.locf,label):null,ms=sf?await msMerge(sf):null;
   const chg=ev.nw+ev.up+(m?m.nw+m.up:0)+(ms?ms.nw+ms.up:0);
   if(chg){applyStore();prep()}
   if(!quiet){S.month=defMonth();S.week=defWeek()}
@@ -938,11 +953,15 @@ const IDB={db:null,
  put(s,a){return new Promise((ok,no)=>{const t=this.db.transaction(s,'readwrite'),o=t.objectStore(s);a.forEach(x=>o.put(x));t.oncomplete=()=>ok();t.onerror=()=>no(t.error);t.onabort=()=>no(t.error)})},
  del(s,ks){return new Promise((ok,no)=>{const t=this.db.transaction(s,'readwrite'),o=t.objectStore(s);ks.forEach(k=>o.delete(k));t.oncomplete=()=>ok();t.onerror=()=>no(t.error)})},
  clear(ss){ss=ss||['rows','loc','meta'];return new Promise((ok,no)=>{const t=this.db.transaction(ss,'readwrite');ss.forEach(s=>t.objectStore(s).clear());t.oncomplete=()=>ok();t.onerror=()=>no(t.error)})}};
+// Komplen: NO + TID + tanggal sama = satu komplain. Dipakai baris yang kolomnya paling lengkap (jika sama, yang terakhir).
+function oneNo(c,rows){const i=c==='ER'?-1:hIdx(c,/^no$/);if(i<0)return rows;const m=new Map(),fill=r=>(r[8]||[]).filter(v=>v!=='').length;
+  rows.forEach((r,n)=>{const no=String((r[8]||[])[i]??'').trim(),k=no?r[0]+'|'+evDay(r)+'|'+no:'#'+n,o=m.get(k);if(!o||fill(r)>=fill(o))m.set(k,r)});
+  return [...m.values()]}
 function applyStore(){
   const m=new Map(),lg=new Map(),add=(r,k)=>{const l=legKey(r),p=lg.get(l);if(p!=null&&p!==k){const o=m.get(p);if(o){if(r[14]&&!o[14])m.delete(p);else if(!r[14]&&o[14])return}}m.set(k,r);lg.set(l,k)};
   (SM_BASE||[]).forEach(r=>add(r,smKey(r)));STORE.forEach((r,k)=>add(r,k));
   DATA.SMASH=[...m.values()].filter(r=>r[1]>='2000');
-  for(const [c] of CATS){const em=new Map(evKeyed(c,EV_BASE[c]||[]));EVST.forEach(x=>{if(x.c===c)em.set(x.k,x.r)});DATA[c]=[...em.values()]}
+  for(const [c] of CATS){const em=new Map(evKeyed(c,evBase(c)));EVST.forEach(x=>{if(x.c===c)em.set(x.k,x.r)});DATA[c]=oneNo(c,[...em.values()])}
   const l={},bpS={};SLOC.forEach((o,w)=>{l[w]=[o[0],o[1],o[3]||''];if(o[3])bpS[w]=o[3]});DATA.LOC=Object.assign(l,LOC_BASE||{});for(const w in bpS){const a=DATA.LOC[w];if(Array.isArray(a))DATA.LOC[w]=[a[0],a[1],bpS[w]]}
 }
 function smInfo(){
@@ -972,8 +991,8 @@ async function smLoadStore(){
     {// rapikan data tersimpan dari versi lama: buang kejadian ganda (selisih detik / jam 00:00) dan yang salah kategori
       let FL2='';try{FL2=localStorage.getItem('tidmon_evmig')}catch(e){}
       const tm=v=>{const t=Date.parse(String(v).replace(' ','T'));return isNaN(t)?null:t},ents=[...EVST.values()].sort((a,b)=>a.k<b.k?-1:1),cnt=new Map(),nm=new Map(),bs=new Map(),kept=new Map(),dropd=new Map();let ch=0;
-      for(const [c] of CATS)for(const [k,r] of evKeyed(c,EV_BASE[c]||[])){const b=k.replace(/\|\d+$/,'');if(!bs.has(b))bs.set(b,[]);bs.get(b).push(tm(r[5]))}
-      for(const x of ents){const d=evNorm(String(x.r[5]||''));if(d)x.r[5]=d;const b=x.c+'|'+x.r[0]+'|'+evDay(x.r),t=tm(x.r[5]),B=bs.get(b)||[],tl=String(x.r[5]||'').length>10;
+      for(const [c] of CATS)for(const [k,r] of evKeyed(c,evBase(c))){const b=k.replace(/\|\d+$/,'');if(!bs.has(b))bs.set(b,[]);bs.get(b).push(tm(r[5]))}
+      for(const x of ents){if(EVFULL.includes(x.c)){nm.set(x.k,x);continue}const d=evNorm(String(x.r[5]||''));if(d)x.r[5]=d;const b=x.c+'|'+x.r[0]+'|'+evDay(x.r),t=tm(x.r[5]),B=bs.get(b)||[],tl=String(x.r[5]||'').length>10;
         {const ct=String((x.r[8]||[])[5]==null?'':x.r[8][5]).trim();if((x.c==='TARIK'&&/^\d+$/.test(ct)&&ct!=='8812')||(x.c==='SETOR'&&/^\d+$/.test(ct)&&ct!=='8915')){ch++;continue}}
         if(tl&&B.some(u=>u!=null&&t!=null&&Math.abs(u-t)<=120000)){ch++;continue}
         // Komplen (tanggal tanpa jam): satu jalan sekali -> entri tersimpan sebanyak kejadian bawaan di hari yg sama adalah salinan ganda
@@ -1283,6 +1302,8 @@ async function pullData(){
     if(sr.length>1)XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(sr),'Komplen Setor')}}
   if(!wb.SheetNames.length)throw new Error('Tidak ada data di Google Sheet Master');
   clUi('Memproses data ...','busy');return ingestWb(wb,'Google Sheet',true)}
+const lastSync=()=>{let t=0;try{t=+localStorage.getItem('tidmon_lastsync')||0}catch(e){}
+  return t?' · menampilkan data sinkron terakhir '+new Date(t).toLocaleString('id-ID',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):' · belum pernah sinkron di browser ini'};
 async function clTick(force){
   if(!CL.on||CS.busy)return;if(document.hidden&&force!==true)return;CS.busy=true;
   try{
@@ -1291,8 +1312,9 @@ async function clTick(force){
     if(CS.first||p.st!==CS.st){await pullState();CS.st=p.st}
     if(CS.first||p.dm!==CS.dm){const f1=CS.first;await pullData();CS.dm=p.dm;if(f1){S.month=defMonth();S.week=defWeek();S.rwk=S.week;render()}}
     if(CS.first){pushLocalMissing();CS.first=false}
+    try{localStorage.setItem('tidmon_lastsync',String(Date.now()))}catch(e){}
     clUi('Terhubung · sinkron terakhir '+new Date().toLocaleTimeString('id-ID'),'ok');
-  }catch(e){clUi('Gagal sinkron: '+e.message,'err')}finally{CS.busy=false}}
+  }catch(e){clUi((navigator.onLine?'Gagal sinkron: '+e.message:'Offline')+lastSync(),'err')}finally{CS.busy=false}}
 function clStart(){clearInterval(CS.tm);CS.first=true;CS.st=0;CS.dm=0;CS.since=0;CS.seen=new Set();
   if(!CL.on||!CL.url){clUi('Belum terhubung','off');return}
   clUi('Menghubungkan ...','busy');clTick(true);CS.tm=setInterval(clTick,Math.max(10,CL.every||30)*1000)}
