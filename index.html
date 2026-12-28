@@ -133,6 +133,8 @@ tr.pr{cursor:pointer}.inl{display:inline-block;height:8px;background:#7DD3C8;bor
 .rk[data-ar]{cursor:pointer;padding:5px 7px;border-radius:8px}.rk[data-ar]:hover{background:#12203a}
 .cbm{position:absolute;left:0;right:0;top:100%;z-index:30;background:#0d1729;border:1px solid var(--bd);border-radius:10px;margin-top:2px;max-height:220px;overflow:auto;box-shadow:0 8px 24px #0008}.cbm div{padding:9px 12px;font-size:13px;color:var(--tx);cursor:pointer}.cbm div:hover{background:#1a2742}.cbw{position:relative}.cbw:after{content:'\25BE';position:absolute;right:12px;bottom:11px;color:var(--mu);pointer-events:none;font-size:12px}
 #synDot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;background:#64748b}#synDot[data-k=ok]{background:#34d399}#synDot[data-k=busy]{background:#fbbf24;animation:synp 1s infinite}#synDot[data-k=err]{background:#f87171}@keyframes synp{50%{opacity:.35}}
+.app>section,.app>section>main{min-width:0}
+.ksub td{background:#0b1424}
 </style></head><body>
 <div id="up">
  <div class="upc">
@@ -152,6 +154,7 @@ tr.pr{cursor:pointer}.inl{display:inline-block;height:8px;background:#7DD3C8;bor
  <button class="nav" data-nav="belum"><i>&#9650;</i>Belum Kunjungan</button>
  <button class="nav" data-nav="sudah"><i>&#10003;</i>Sudah Kunjungan</button>
  <button class="nav" data-nav="ulang"><i>&#8635;</i>Pending Berulang</button>
+ <button class="nav" data-nav="mneltek"><i>&#9670;</i>MNELTEK</button>
  <button class="nav" data-nav="part"><i>&#9881;</i>Total Part</button>
  <button class="nav" data-nav="area"><i>&#9776;</i>Area Teratas</button>
  <button class="nav" data-nav="report"><i>&#9636;</i>Report</button>
@@ -159,7 +162,7 @@ tr.pr{cursor:pointer}.inl{display:inline-block;height:8px;background:#7DD3C8;bor
  <button class="nav" data-nav="parsing"><i>&#9776;</i>Parsing</button>
  <button class="nav" id="navUp"><i>&#8679;</i>Upload Data</button>
  <button class="nav" id="synBtn" title="Sinkron real-time dengan Google Sheet"><i>&#9729;</i>Sinkron Sheet <span id="synDot" data-k="off" style="margin:0 0 0 6px"></span></button>
- <button class="nav" id="navGh" title="Sinkron data Smash, Parsing dan Master Smash antar perangkat"><i>&#8645;</i>Sinkron Upload <span id="ghDot" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#6b7a90;margin-left:6px"></span></button>
+ <button class="nav" id="navGh" title="Sinkron data Smash, Parsing, Master Smash dan MNELTEK antar perangkat"><i>&#8645;</i>Sinkron Upload <span id="ghDot" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#6b7a90;margin-left:6px"></span></button>
  <button class="nav" data-nav="zona" title="Rekap TID per Zona (Data Smash kolom AR)"><i>&#9673;</i>Zona</button>
  <button class="nav" id="navBack" disabled><i>&#8592;</i>Kembali</button>
  <div class="cov"><div><span>Cakupan Kunjungan</span><b id="covp">0%</b></div><div class="track"><i id="covb" style="width:0"></i></div></div>
@@ -181,6 +184,19 @@ tr.pr{cursor:pointer}.inl{display:inline-block;height:8px;background:#7DD3C8;bor
   <div class="sec" id="ulangSec">TID PENDING BERULANG (SUDAH ADA ER/KOMPLEN SEBELUM KUNJUNGAN, TERKENA &ge;3x DALAM 10 HARI SETELAH FINISH)</div>
   <div class="grid3" id="ulangGrid"></div>
   <div class="card" style="margin-bottom:14px"><h3>Engineer dengan TID Berulang <small class="srcnote">(engineer kunjungan terakhir, dari SMASH)</small></h3><div id="engRank"></div></div>
+  </div>
+  <div class="view hide" id="v-mneltek" data-v="mneltek">
+   <div class="sec">MNELTEK &middot; ER DAN KOMPLEN NASABAH</div>
+   <div class="slc"><span class="lb">DATA</span><div class="seg" id="sKd"></div></div>
+   <div class="slc"><span class="lb">BULAN</span><div class="seg" id="sKm"></div></div>
+   <div class="slc"><span class="lb">WEEK</span><div class="seg" id="sKw"></div></div>
+   <div class="kpis" id="kKpis"></div>
+   <div class="srcnote" id="kWarn" style="margin-bottom:10px"></div>
+   <div class="row2">
+    <div class="card"><h3>Perbandingan per Kategori</h3><div id="kChart"></div><div class="legend" id="kLg"></div></div>
+    <div class="card"><h3>Distribusi Total TID</h3><div class="donutw" id="kDonut"></div></div>
+   </div>
+   <div class="card"><h3><span id="kT">MNELTEK</span><span style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><input id="kQ" class="mq" placeholder="Search TID..." autocomplete="off"><input type="file" id="kFile" accept=".xlsx,.xlsm,.xls,.csv" hidden><button class="pill gold" id="kUpER">Upload ER</button><button class="pill gold" id="kUpKN">Upload Komplen</button><button class="pill" id="kX">Unduh Excel</button><button class="pill" id="kDel">Hapus</button></span></h3><div class="msg" id="kMsg" style="margin:0 0 10px"></div><div class="sc" style="max-height:620px"><table id="kTb"></table></div><div id="kMore" style="margin-top:8px"></div></div>
   </div>
   <div class="view hide" id="v-part" data-v="part">
   <div class="sec" id="partSec">TOTAL PART YANG DIGANTI PER AREA GROUP (DATA SMASH)</div>
@@ -282,7 +298,7 @@ tr.pr{cursor:pointer}.inl{display:inline-block;height:8px;background:#7DD3C8;bor
 <label class="fl">Cek perubahan setiap<select id="synE"><option value="15">15 detik</option><option value="30">30 detik</option><option value="60">1 menit</option><option value="120">2 menit</option><option value="300">5 menit</option></select></label>
 <div class="srcnote" id="synS" style="margin-top:12px;color:var(--tx)">Belum terhubung</div>
 <div class="sgf"><div><button class="pill" id="synOff">Putuskan</button><button class="pill" id="synNow">Sinkron sekarang</button></div><div><button class="pill" id="synC">Tutup</button><button class="pill gold" id="synOk">Simpan &amp; Sambung</button></div></div></div></div>
-<div id="gh" class="pop hide" style="z-index:25"><div class="sgbox"><h3>Sinkron Upload (Smash, Parsing, Master Smash)</h3><div class="srcnote">Data Smash, Parsing dan Master Smash yang Anda upload disimpan di repo GitHub supaya PC dan HP sama. Mengambil data tidak butuh token; menyimpan butuh token. ER, Komplain, Suggest dan Report sudah lewat Google Sheet.</div>
+<div id="gh" class="pop hide" style="z-index:25"><div class="sgbox"><h3>Sinkron Upload (Smash, Parsing, Master, MNELTEK)</h3><div class="srcnote">Data Smash, Parsing, Master dan MNELTEK yang Anda upload disimpan di repo GitHub supaya PC dan HP sama. Mengambil data tidak butuh token; menyimpan butuh token. Suggest dan Report lewat Google Sheet.</div>
 <label class="fl">Repo (pemilik/nama)<input id="ghR" autocomplete="off" placeholder="Azharderen1112/sheetotomatis"></label>
 <label class="fl">Token GitHub (Fine-grained, izin Contents: Read and write)<input id="ghT" type="password" autocomplete="off" placeholder="github_pat_..."></label>
 <div class="msg" id="ghM"></div>
@@ -309,13 +325,23 @@ const CCOL={ER:'#d6b27a',SETOR:'#3b82f6',TARIK:'#34d399',ALL:'#a78bfa'};
 const MONTHS=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const STS=[['total','Total TID'],['belum','Belum Kunjungan'],['sudah','Sudah Kunjungan'],['ulang','Pending Berulang']];
 const SC={total:'#d6b27a',belum:'#3b82f6',sudah:'#34d399',ulang:'#f87171'};
-const S={sm:'',ps:'',pcat:'SETOR',rcat:'ER',mcat:'ER',mmonth:'ALL',mq:'',mlim:300,rwk:'Week 2',view:'home',week:'Semua Week',month:'ALL',st:'total',cat:'ALL',acat:'ER',zk:'ALL',q:''};
+const S={sm:'',ps:'',pcat:'SETOR',rcat:'ER',mcat:'ER',mmonth:'ALL',kd:'ALL',kmonth:'ALL',kweek:'Semua Week',kst:'total',kq:'',mq:'',mlim:300,rwk:'Week 2',view:'home',week:'Semua Week',month:'ALL',st:'total',cat:'ALL',acat:'ER',zk:'ALL',q:''};
 const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmtD=d=>{const m=(d||'').match(/^(\d{4})-(\d\d)-(\d\d)(?: (\d\d:\d\d))?/);return m?`${m[3]}/${m[2]}/${m[1]}${m[4]?' '+m[4]:''}`:d||''};
 const seg=(el,items,cur,g)=>{$(el).innerHTML=items.map(([v,l])=>`<button data-g="${g}" data-v="${v}" class="${v===cur?'on':''}">${l}</button>`).join('')};
 const tk=f=>{const t=Date.parse(String(f||'').replace(' ','T'));return isNaN(t)?0:t};
+// Kunjungan dari data Komplen: Status Tiket terisi selain Pending = sudah kunjungan. Dipakai bila TID tidak punya kunjungan di Data Smash
+let DONE=new Map(),DCUT='';
+const doneIso=v=>{const s=String(v||'').trim();let m=s.match(/^(\d{4})-(\d\d)-(\d\d)(?:[ T](\d\d:\d\d))?/);if(m)return `${m[1]}-${m[2]}-${m[3]} ${m[4]||'00:00'}`;
+  m=s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})(?:[ T]+(\d{1,2})[:.](\d\d))?/);return m?`${m[3]}-${two(m[2])}-${two(m[1])} ${m[4]?two(m[4])+':'+m[5]:'00:00'}`:''};
+function doneBuild(){DONE=new Map();for(const c of ['SETOR','TARIK']){const di=hIdx(c,/^\s*tanggal done\s*$/),si=hIdx(c,/^\s*status tiket\s*$/),ki=hIdx(c,/^\s*keterangan\s*$/);if(si<0)continue;
+    for(const r of DATA[c]||[]){const x=r[8]||[],st=String(x[si]||'').trim();if(!st||/^(#n\/a|-)$/i.test(st)||/pending/i.test(st))continue;
+      /* bulan mengikuti tanggal komplain; Tanggal Done hanya untuk tampilan bila masuk akal */
+      const kd=String(r[5]||''),d=doneIso(x[di]),f=d&&d.slice(0,10)>=kd.slice(0,10)?d:kd,bm=kd.slice(0,7);
+      const t=String(r[0]).trim();let a=DONE.get(t);if(!a)DONE.set(t,a=[]);a.push({f,bm,e:'',sv:st,inc:'',p:[],bb:[],ac:'Data Komplen (Status Tiket)'+(x[ki]?': '+x[ki]:''),s:'',ar:'',z:''})}}
+  DONE.forEach(a=>a.sort((p,q)=>q.f.localeCompare(p.f)))}
 function prep(){MSX=null;PAREA=null;VIS=new Map();VISALL=new Map();LOCM=new Map();
-  let cut='';CATS.forEach(([k])=>(DATA[k]||[]).forEach(r=>{const d=(evD(r,k)||'').slice(0,10);if(d&&(!cut||d<cut))cut=d}));const dl=DATA.LOC||{};for(const k in dl){const x=dl[k];if(x)LOCM.set(k,Array.isArray(x)?[x[0]||'',x[1]||'',x[2]||'']:[x,'',''])}
+  let cut='';CATS.forEach(([k])=>(DATA[k]||[]).forEach(r=>{const d=(evD(r,k)||'').slice(0,10);if(d&&(!cut||d<cut))cut=d}));DCUT=cut;doneBuild();const dl=DATA.LOC||{};for(const k in dl){const x=dl[k];if(x)LOCM.set(k,Array.isArray(x)?[x[0]||'',x[1]||'',x[2]||'']:[x,'',''])}
   ['TARIK','SETOR'].forEach(k=>(DATA[k]||[]).forEach(r=>{if(!r[4])return;const e=LOCM.get(r[0]);if(!e)LOCM.set(r[0],[r[4],'','']);else if(!e[0])e[0]=r[4]}));
   SMI=null;for(const [w0,f,e,sv,st,inc,p,ar,bb,,,ac,s0,z0] of DATA.SMASH){const w=String(w0==null?'':w0).trim();let a=VIS.get(w);if(!a)VIS.set(w,a=[]);const o={f,e,sv,inc,p:p||[],bb:bb||[],ac:ac||'',s:s0||'',ar:ar||'',z:z0||''};
     let b=VISALL.get(w);if(!b)VISALL.set(w,b=[]);b.push(o);
@@ -339,7 +365,11 @@ function visHist(t){const a=[...(VISALL.get(t)||[])];msxBuild();const x=(MSX&&MS
   return a.sort((p,q)=>tk(q.f||q.s)-tk(p.f||p.s)||tk(q.s)-tk(p.s))}
 let R={},LOCM=new Map(),PIDX={SETOR:new Map(),TARIK:new Map()},PLIST=null,PAREA=null,SMI=null,VISALL=new Map(),SM_BASE=null,LOC_BASE=null;
 function enrich(o){
-    const v=VIS.get(o.tid)||[]; o.v=v; {const lc=LOCM.get(o.tid);o.lok=lc?lc[0]:'';o.reg=lc?lc[1]:'';o.bp=lc?(lc[2]||''):''} o.vc=v.length; o.lf=v.length?v[0].f:''; o.eng=v.length?(v[0].e||'(tidak tercatat)'):''; o.lp=v.length?v[0].p:[]; o.lb=v.length?v[0].bb:[]; o.la=v.length?v[0].ac:'';
+    /* Semua Week: hanya kunjungan yang finish di bulan kejadian terakhir TID yang dihitung */
+    o.bln=o.all?String(o.dt||'').slice(0,7):'';
+    const inB=x=>!o.bln||String(x.f||'').slice(0,7)===o.bln; let v=(VIS.get(o.tid)||[]).filter(inB); /* lalu finish di Master Smash, lalu Status Tiket */
+    if(!v.length){msxBuild();v=((MSX&&MSX.get(String(o.tid).trim()))||[]).filter(x=>!/cancel/i.test(x.st||'')).map(x=>Object.assign({},x,{f:doneIso(x.f)})).filter(x=>x.f&&x.f.slice(0,10)>=DCUT&&inB(x)).sort((p,q)=>q.f.localeCompare(p.f))}
+    if(!v.length)v=(DONE.get(String(o.tid).trim())||[]).filter(x=>!o.bln||x.bm===o.bln); o.v=v; {const lc=LOCM.get(o.tid);o.lok=lc?lc[0]:'';o.reg=lc?lc[1]:'';o.bp=lc?(lc[2]||''):''} o.vc=v.length; o.lf=v.length?v[0].f:''; o.eng=v.length?(v[0].e||'(tidak tercatat)'):''; o.lp=v.length?v[0].p:[]; o.lb=v.length?v[0].bb:[]; o.la=v.length?v[0].ac:'';
     {// TID belum kunjungan: isi dari Data Smash; bila kunjungan terakhir kosong di suatu kolom, ambil dari kunjungan sebelumnya yang ada isinya
       const H=!v.length?(VISALL.get(o.tid)||[]):[],f1=fn=>H.find(fn);o.hf=H.length?H[0].f:'';const e1=f1(x=>x.e),a1=f1(x=>x.ac),p1=f1(x=>(x.p||[]).length),b1=f1(x=>(x.bb||[]).length);
       o.he=H.length?(e1?e1.e:'(tidak tercatat)'):'';o.hla=a1?a1.ac:'';o.hp=p1?p1.p:[];o.hb=b1?b1.bb:[]}
@@ -352,7 +382,7 @@ function enrich(o){
 function calc(key,wk,mo){
   wk=wk||S.week;mo=mo||S.month;const all=wk==='Semua Week',g=new Map();
   for(const r of DATA[key]){ if(all?!WEEKS.includes(r[1]):r[1]!==wk)continue; if(mo!=='ALL'&&String(parseInt((evD(r,key)||'').slice(5,7)))!==mo)continue;
-    let o=g.get(r[0]); if(!o){o={cat:key,tid:r[0],area:r[3],n:0,pend:0,ev:[]};g.set(r[0],o)}
+    let o=g.get(r[0]); if(!o){o={cat:key,tid:r[0],area:r[3],n:0,pend:0,ev:[],all};g.set(r[0],o)}
     acc(o,r) }
   const L=[];
   for(const o of g.values()){ if(o.n<4)continue;
@@ -370,7 +400,7 @@ const sn=v=>v&&v!=='0'&&v!=='-'?v:'';
 const babyNames=b=>b.length?b.map(x=>esc(x[0])+' &times;'+x[1]).join('; '):'-';
 const partNames=p=>p.length?p.map(x=>esc(x[0])).join('; '):'-';
 const partTxt=p=>p.length?p.map(([n,a,b])=>esc(n)+((sn(a)||sn(b))?` <span class="srcnote">(SN ${esc(sn(a)||'-')} &rarr; ${esc(sn(b)||'-')})</span>`:'')).join('<br>'):'<span class="srcnote">tidak ada part diganti</span>';
-const visitsHTML=o=>(o.v.length?o.v.map((x,i)=>`<div class="vis"><b>${fmtD(x.f)}</b> &middot; ${esc(x.e||'(tidak tercatat)')} &middot; ${esc(x.sv||'-')}${i===0?' <span class="tag g">terakhir</span>':''}<div class="pt"><b>Action:</b> ${x.ac?esc(x.ac):'<span class="srcnote">-</span>'}</div><div class="pt">Part diganti: ${partTxt(x.p)}</div><div class="pt">Baby part: ${x.bb.length?babyNames(x.bb):'<span class="srcnote">tidak ada baby part</span>'}</div></div>`).join(''):'<span class="srcnote">Belum ada kunjungan CE di SMASH</span>');
+const visitsHTML=o=>(o.v.length?o.v.map((x,i)=>`<div class="vis"><b>${fmtD(x.f)}</b> &middot; ${esc(x.e||'(tidak tercatat)')} &middot; ${esc(x.sv||'-')}${i===0?' <span class="tag g">terakhir</span>':''}<div class="pt"><b>Action:</b> ${x.ac?esc(x.ac):'<span class="srcnote">-</span>'}</div><div class="pt">Part diganti: ${partTxt(x.p)}</div><div class="pt">Baby part: ${x.bb.length?babyNames(x.bb):'<span class="srcnote">tidak ada baby part</span>'}</div></div>`).join(''):`<span class="srcnote">Belum ada kunjungan CE di SMASH${o.bln?' pada bulan ini':''}</span>`);
 const evsHTML=o=>{const a=(o.evs||[]).filter(Boolean).sort();if(!a.length)return'';const ecm=new Map();(o.ecs||[]).forEach(([d,c])=>{(ecm.get(d)||ecm.set(d,[]).get(d)).push(c)});const fd=d=>fmtD(d)+(ecm.has(d)?` <b>[${esc(ecm.get(d).join(', '))}]</b>`:'');return `<div class="vis"><b>${o.cat==='ER'?'Tanggal Message':'Date'} (${a.length}x)${o.zn?' &middot; Zona '+esc(o.zn):''}:</b> <span class="srcnote">${a.slice(0,40).map(fd).join(' &middot; ')}${a.length>40?' ...':''}</span></div>`};
 const detailRow=(o,n)=>`<tr class="dt"><td colspan="${n}">${o.parts?o.parts.map(x=>`<div class="vis"><b>${CN[x.cat]}</b></div>`+evsHTML(x)).join(''):evsHTML(o)}${visitsHTML(o)}</td></tr>`;
 let IDX=new Map();
@@ -383,27 +413,29 @@ function render(){
   seg('#sWeek',[['Semua Week','Semua Week'],...WEEKS.map(w=>[w,w])],S.week,'week');
   seg('#sArea',[['ALL','Semua'],...CATS],S.acat,'acat');seg('#sPw',[['Semua Week','Semua Week'],...WEEKS.map(w=>[w,w])],S.week,'week');seg('#sMc',[...CATS,['SMASH','Smash']],S.mcat,'mcat');seg('#sMm',[['ALL','Semua Bulan'],...MONTHS.map((m,i)=>[String(i+1),m])],S.mmonth,'mmonth');seg('#sSt',[...STS,['dup','Duplikat']],S.st,'st'); seg('#sCat',[['ALL','Semua'],...CATS],S.cat,'cat');
   IDX=new Map();CATS.forEach(([c])=>['total','sudah'].forEach(s=>R[c][s].forEach(o=>IDX.set(o.cat+'|'+o.tid,o))));
-  $('#kpis').innerHTML=STS.map(([k,l])=>`<div class="kpi ${S.st===k?'on':''}" data-kpi="${k}"><div class="t">${l}</div><div class="n">${cnt(k,'ALL')}</div><div class="s">${CATS.map(([c,n],i)=>`<span class="tag ${['g','b',''][i]}" data-pop="${k}|${c}">${n} ${R[c][k].length}</span>`).join('')}</div></div>`).join('');
-  document.querySelectorAll('.nav[data-nav]').forEach(b=>b.classList.toggle('on',(S.view==='part'||S.view==='area'||S.view==='zona'||S.view==='smash'||S.view==='parsing'||S.view==='report'||S.view==='master')?b.dataset.nav===S.view:b.dataset.nav===S.st));
+  $('#kpis').innerHTML=STS.map(([k,l])=>`<div class="kpi ${S.st===k?'on':''}" data-kpi="${k}"><div class="t">${l}</div><div class="n">${cnt(k,viewCat())}</div><div class="s">${viewCats().map(([c,n])=>`<span class="tag ${{ER:'g',SETOR:'b',TARIK:''}[c]}" data-pop="${k}|${c}">${n} ${R[c][k].length}</span>`).join('')}</div></div>`).join('');
+  document.querySelectorAll('.nav[data-nav]').forEach(b=>b.classList.toggle('on',(S.view==='part'||S.view==='area'||S.view==='zona'||S.view==='smash'||S.view==='parsing'||S.view==='report'||S.view==='master'||S.view==='mneltek')?b.dataset.nav===S.view:b.dataset.nav===S.st));
   document.querySelectorAll('.view').forEach(el=>el.classList.toggle('hide',el.dataset.v!==S.view));
   const be=cnt('belum','ALL'),su=cnt('sudah','ALL'),cv=be+su?Math.round(su/(be+su)*100):0;
   $('#covp').textContent=cv+'%';$('#covb').style.width=cv+'%';
-  $('#homeTop').classList.toggle('hide',['smash','parsing','report','master','zona'].includes(S.view));$('#crumb').textContent={zona:'Zona',smash:'Smash',parsing:'Parsing',report:'Report',master:'Master'}[S.view]||'Dashboard';
-  chart();donut();ulang();parts();area();zona();table();smash();prs();report();master();updateBack();
+  $('#homeTop').classList.toggle('hide',['smash','parsing','report','master','zona','mneltek'].includes(S.view));$('#crumb').textContent={zona:'Zona',smash:'Smash',parsing:'Parsing',report:'Report',master:'Master',mneltek:'MNELTEK'}[S.view]||'Dashboard';
+  chart();donut();ulang();parts();area();zona();table();smash();prs();report();master();mneltek();updateBack();
 }
+// Di daftar Total/Belum/Sudah Kunjungan, slicer KATEGORI ikut menyaring kartu, grafik, dan donat
+const viewCat=()=>S.view==='list'&&S.cat!=='ALL'?S.cat:'ALL', viewCats=()=>CATS.filter(([k])=>viewCat()==='ALL'||k===viewCat());
 function chart(){
-  const ser=['total','belum','sudah','ulang'],mx=Math.max(1,...CATS.flatMap(([k])=>ser.map(s=>R[k][s].length)));
-  const W=560,H=250,p=36,bw=26,gw=(W-p-10)/3;let s=`<svg viewBox="0 0 ${W} ${H}" width="100%">`;
+  const ser=['total','belum','sudah','ulang'],C=viewCats(),mx=Math.max(1,...C.flatMap(([k])=>ser.map(s=>R[k][s].length)));
+  const W=560,H=250,p=36,bw=26,gw=(W-p-10)/C.length;let s=`<svg viewBox="0 0 ${W} ${H}" width="100%">`;
   for(let i=0;i<=4;i++){const y=H-p-(H-p-24)*i/4;s+=`<line x1="${p}" x2="${W-6}" y1="${y}" y2="${y}" stroke="#1f2e46"/><text x="${p-6}" y="${y+4}" font-size="10" text-anchor="end" fill="#8795ab">${Math.round(mx*i/4)}</text>`}
-  CATS.forEach(([k,n],i)=>{const x0=p+gw*i+(gw-(bw+5)*4)/2;ser.forEach((t,j)=>{const v=R[k][t].length,h=(H-p-24)*v/mx,x=x0+j*(bw+5);s+=`<rect x="${x}" y="${H-p-h}" width="${bw}" height="${Math.max(h,0)}" rx="3" fill="${SC[t]}" opacity=".9"/><text x="${x+bw/2}" y="${H-p-h-5}" font-size="10.5" font-weight="600" text-anchor="middle" fill="#e8edf5">${v}</text>`});s+=`<text x="${p+gw*i+gw/2}" y="${H-12}" font-size="12" text-anchor="middle" fill="#b4bfd0">${n}</text>`});
+  C.forEach(([k,n],i)=>{const x0=p+gw*i+(gw-(bw+5)*4)/2;ser.forEach((t,j)=>{const v=R[k][t].length,h=(H-p-24)*v/mx,x=x0+j*(bw+5);s+=`<rect x="${x}" y="${H-p-h}" width="${bw}" height="${Math.max(h,0)}" rx="3" fill="${SC[t]}" opacity=".9"/><text x="${x+bw/2}" y="${H-p-h-5}" font-size="10.5" font-weight="600" text-anchor="middle" fill="#e8edf5">${v}</text>`});s+=`<text x="${p+gw*i+gw/2}" y="${H-12}" font-size="12" text-anchor="middle" fill="#b4bfd0">${n}</text>`});
   $('#chart').innerHTML=s+'</svg>';
   $('#lg1').innerHTML=ser.map(t=>`<span><i style="background:${SC[t]}"></i>${STS.find(x=>x[0]===t)[1]}</span>`).join('');
 }
 function donut(){
-  const v=CATS.map(([k])=>R[k].total.length),T=v.reduce((a,b)=>a+b,0),C=2*Math.PI*60;let off=0,s='<svg viewBox="0 0 160 160" width="140"><circle cx="80" cy="80" r="60" fill="none" stroke="#1b2a42" stroke-width="22"/>';
-  if(T)CATS.forEach(([k],i)=>{const l=C*v[i]/T;s+=`<circle cx="80" cy="80" r="60" fill="none" stroke="${CCOL[k]}" stroke-width="22" stroke-dasharray="${l} ${C-l}" stroke-dashoffset="${-off}" transform="rotate(-90 80 80)"/>`;off+=l});
+  const D=viewCats(),v=D.map(([k])=>R[k].total.length),T=v.reduce((a,b)=>a+b,0),C=2*Math.PI*60;let off=0,s='<svg viewBox="0 0 160 160" width="140"><circle cx="80" cy="80" r="60" fill="none" stroke="#1b2a42" stroke-width="22"/>';
+  if(T)D.forEach(([k],i)=>{const l=C*v[i]/T;s+=`<circle cx="80" cy="80" r="60" fill="none" stroke="${CCOL[k]}" stroke-width="22" stroke-dasharray="${l} ${C-l}" stroke-dashoffset="${-off}" transform="rotate(-90 80 80)"/>`;off+=l});
   s+=`<text x="80" y="82" text-anchor="middle" font-size="26" font-weight="600" fill="#e8edf5">${T}</text><text x="80" y="100" text-anchor="middle" font-size="10" fill="#8795ab">Total TID</text></svg>`;
-  $('#donut').innerHTML=s+`<div style="display:grid;gap:8px">${CATS.map(([k,n],i)=>`<div><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${CCOL[k]};margin-right:8px"></i>${n} <b>${v[i]}</b> <span class="srcnote">(${T?Math.round(v[i]/T*100):0}%)</span></div>`).join('')}</div>`;
+  $('#donut').innerHTML=s+`<div style="display:grid;gap:8px">${D.map(([k,n],i)=>`<div><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${CCOL[k]};margin-right:8px"></i>${n} <b>${v[i]}</b> <span class="srcnote">(${T?Math.round(v[i]/T*100):0}%)</span></div>`).join('')}</div>`;
 }
 const UCOLS=[['TID',o=>esc(o.tid)],['Region',o=>dash(o.reg)],['Area',o=>esc(o.area)],['Lokasi',o=>dash(o.lok)],['Engineer Terakhir',engCell],['Kunjungan Terakhir',o=>fmtD(o.lf)],['Action (Kunjungan Terakhir)',actCell],['Part Diganti (Kunjungan Terakhir)',o=>partNames(o.lp)],['Baby Part (Kunjungan Terakhir)',o=>babyNames(o.lb)],['Pending Lagi',o=>`<span class="st r">${o.aft}</span>`,1]];
 function ulang(){
@@ -464,7 +496,7 @@ function areaRows(key,area){
   for(const k of (key==='ALL'?CATS.map(c=>c[0]):[key])){const g=new Map();
     for(const r of DATA[k]){ if(all?!WEEKS.includes(r[1]):r[1]!==S.week)continue; if(S.month!=='ALL'&&String(parseInt((evD(r,k)||'').slice(5,7)))!==S.month)continue;
       if(r[3]!==area)continue;
-      let o=g.get(r[0]);if(!o){o={cat:k,tid:r[0],area:r[3],n:0,pend:0,ev:[]};g.set(r[0],o)}
+      let o=g.get(r[0]);if(!o){o={cat:k,tid:r[0],area:r[3],n:0,pend:0,ev:[],all};g.set(r[0],o)}
       acc(o,r)}
     out.push(...g.values())}
   out.forEach(enrich);return out.sort((a,b)=>b.n-a.n||a.tid.localeCompare(b.tid)||a.cat.localeCompare(b.cat));
@@ -598,7 +630,7 @@ document.addEventListener('click',e=>{
   const ar=e.target.closest('[data-ar]');if(ar&&!e.target.closest('#pop')){showArea(S.acat,ar.dataset.ar);return}
   const zp=e.target.closest('[data-zp]');if(zp){const[z,st]=zp.dataset.zp.split('|');showZona(z==='_'?'':z,st);return}
   const p=e.target.closest('[data-pop]');if(p){const[s,c]=p.dataset.pop.split('|');showPop(s,c);return}
-  const kp=e.target.closest('[data-kpi]');if(kp){showPop(kp.dataset.kpi,'ALL');return}
+  const kp=e.target.closest('[data-kpi]');if(kp){showPop(kp.dataset.kpi,viewCat());return}
   if(e.target.closest('#popX')||e.target===$('#pop')){closePop();return}
   const rpb=e.target.closest('[data-rp]');if(rpb){openRp(rpb.dataset.rp,rpb.dataset.rf);return}
   const sg=e.target.closest('[data-sg]');if(sg){openSg(sg.dataset.sg);return}
@@ -613,7 +645,7 @@ document.addEventListener('click',e=>{
   const n=e.target.closest('[data-nav]');if(!n)return;const v=n.dataset.nav;
   const snap={view:S.view,st:S.st,cat:S.cat,acat:S.acat};
   if(['total','belum','sudah','ulang'].includes(v))S.st=v;
-  S.view={total:'list',belum:'list',sudah:'list',ulang:'ulang',part:'part',area:'area',zona:'zona',smash:'smash',parsing:'parsing',report:'report',master:'master'}[v];
+  S.view={total:'list',belum:'list',sudah:'list',ulang:'ulang',part:'part',area:'area',zona:'zona',smash:'smash',parsing:'parsing',report:'report',master:'master',mneltek:'mneltek'}[v];
   if(snap.view!==S.view||snap.st!==S.st){HIST.push(snap);if(HIST.length>30)HIST.shift()}
   render();
   if(S.view==='smash'||S.view==='parsing'){window.scrollTo({top:0,behavior:'smooth'});$(S.view==='smash'?'#smQ':'#prQ').focus({preventScroll:true})}else $('#v-'+S.view).scrollIntoView({behavior:'smooth',block:'start'});
@@ -644,7 +676,8 @@ const evBase=c=>EVFULL.includes(c)&&EVST.size?[]:EV_BASE[c]||[];
 async function evReplace(d,cats){
   let nw=0,up=0,sm=0;const put=[],del=[],next=new Map();
   for(const c of cats)for(const [k,r] of evKeyed(c,d[c]||[]))next.set(k,{k,c,r});
-  EVST.forEach((o,k)=>{if(cats.includes(o.c)&&!next.has(k))del.push(k)});
+  /* hasil upload file (ada cap waktu u) tidak ikut terhapus oleh sinkron Google Sheet */
+  EVST.forEach((o,k)=>{if(cats.includes(o.c)&&!next.has(k)&&!o.u)del.push(k)});
   next.forEach((o,k)=>{const old=EVST.get(k);if(!old)nw++;else if(evSig(old.r)===evSig(o.r)){sm++;return}else up++;put.push(o)});
   del.forEach(k=>EVST.delete(k));put.forEach(o=>EVST.set(o.k,o));up+=del.length;
   if(cats.some(c=>!EVFULL.includes(c))){EVFULL=[...new Set([...EVFULL,...cats])];up++;try{localStorage.setItem('tidmon_full',JSON.stringify(EVFULL))}catch(e){}}
@@ -657,7 +690,7 @@ async function evMerge(d){
   for(const [c] of CATS)for(const [k,r] of evKeyed(c,d[c]||[])){
     const old=(EVST.get(k)||{}).r||base.get(k);
     if(!old)nw++;else if(evSig(old)===evSig(r)){sm++;continue}else up++;
-    const o={k,c,r};EVST.set(k,o);put.push(o)}
+    const o={k,c,r,u:Date.now()};EVST.set(k,o);put.push(o)}
   if(IDBOK)await IDB.put('ev',put);
   return {nw,up,sm};
 }
@@ -673,32 +706,33 @@ function openSg(t,mode){
   SGT=t;const o=sgFind(t),s=MP[t];
   $('#sgX').placeholder=SGM==='rs'?'Tulis alasan part tidak diganti pada kunjungan ini...':'Tulis suggest / rencana tindak lanjut untuk TID ini...';
   $('#sgT').textContent=LB+' · TID '+t;
-  $('#sgI').textContent=o?[o.lok||o.area,o.reg,(zoneOf(t)||o.zn)?'Zona '+(zoneOf(t)||o.zn):'',o.dt?(o.cat==='ER'?'Message ':'Date ')+fmtD(o.dt):'',`Frek ${o.n} · Pending ${o.pend}`].filter(Boolean).join(' · '):'';
-  $('#sgE').innerHTML='';$('#sgH').innerHTML=SGM==='rs'?'':sgHist(t);document.querySelector('#sgm .sgbox').classList.toggle('big',SGM!=='rs');
+  const mr=SGM==='mn'?kRowsOf(t):null;
+  $('#sgI').textContent=mr?kInfo(t,mr):o?[o.lok||o.area,o.reg,(zoneOf(t)||o.zn)?'Zona '+(zoneOf(t)||o.zn):'',o.dt?(o.cat==='ER'?'Message ':'Date ')+fmtD(o.dt):'',`Frek ${o.n} · Pending ${o.pend}`].filter(Boolean).join(' · '):'';
+  $('#sgE').innerHTML='';$('#sgH').innerHTML=SGM==='rs'?'':sgHist(t,false,mr);document.querySelector('#sgm .sgbox').classList.toggle('big',SGM!=='rs');
   $('#sgX').value=s?s.x:'';$('#sgS').textContent=s?'Terakhir disimpan '+new Date(s.ts).toLocaleString('id-ID',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'Belum ada isian';
   $('#sgD').style.display=s?'':'none';$('#sgm').classList.remove('hide');setTimeout(()=>$('#sgX').focus(),30);
 }
 // riwayat kunjungan hanya dari Data Smash (upload sheet Filter), tanpa Master Smash
 const visData=t=>[...(VISALL.get(String(t).trim())||[])].sort((p,q)=>tk(q.f||q.s)-tk(p.f||p.s)||tk(q.s)-tk(p.s));
-function sgHist(t,ds){
+function sgHist(t,ds,mr){
   const E=[],h=(a,x)=>x?`<tr>${a.map(v=>`<td>${v}</td>`).join('')}</tr>`:'';
   const dd=d=>d?fmtD(d):'<span class="srcnote">-</span>',tb=(th,rows,n,msg)=>`<div class="sgsc"><table class="sgtb"><tr>${th.map(x=>`<th${x[1]?' class="r"':''}>${x[0]}</th>`).join('')}</tr>${rows.length?rows.join(''):`<tr><td class="empty" colspan="${th.length}">${msg}</td></tr>`}</table></div>`;
-  const v=(ds?visData(t):visHist(t)).reverse(),lc=LOCM.get(t),lok=lc&&lc[0]?esc(lc[0]):'<span class="srcnote">-</span>';
+  const v=(ds?visData(t):visHist(t)).reverse(),lc=LOCM.get(t),ml=mr?kFirst(mr,/^lokasi$/i):'',lok=lc&&lc[0]?esc(lc[0]):ml?esc(ml):'<span class="srcnote">-</span>';
   // 1. tanggal kejadian
-  const ev=[...IDX.values()].filter(x=>x.tid===t&&(x.evs||[]).length).map(x=>{const a=[...x.evs].filter(Boolean).sort();const ecm=new Map();(x.ecs||[]).forEach(([d,c])=>{(ecm.get(d)||ecm.set(d,[]).get(d)).push(c)});
+  const ev=mr?kEvents(mr):[...IDX.values()].filter(x=>x.tid===t&&(x.evs||[]).length).map(x=>{const a=[...x.evs].filter(Boolean).sort();const ecm=new Map();(x.ecs||[]).forEach(([d,c])=>{(ecm.get(d)||ecm.set(d,[]).get(d)).push(c)});
     return `<tr><td>${esc(CN[x.cat])}</td><td>${x.cat==='ER'?'Tanggal Elastic ER':'Date Komplen'}</td><td>${a.length}x</td><td>${a.map(d=>fmtD(d)+(ecm.has(d)?' <b>['+esc(ecm.get(d).join(', '))+']</b>':'')).join(' &middot; ')}</td></tr>`});
   E.push(`<h4>Tanggal Kejadian <small>semua tanggal Elastic ER / Date Komplen Tarik &amp; Setor</small></h4>`+tb([['Kategori'],['Sumber'],['Jumlah'],['Tanggal']],ev,0,'Tidak ada data kejadian untuk TID ini.'));
   // 2. histori kunjungan
-  E.push(`<h4>Histori Kunjungan <small>${v.length} kunjungan (Smash)</small></h4>`+tb([['No'],['Start'],['Finish'],['Engineer'],['Lokasi'],['Action']],v.map((x,i)=>`<tr><td>${i+1}</td><td>${dd(x.s)}</td><td>${dd(x.f)}</td><td>${x.e?esc(x.e):'<span class="srcnote">-</span>'}</td><td>${lok}</td><td class="ac">${x.ac?esc(x.ac):'<span class="srcnote">-</span>'}</td></tr>`),0,'Belum ada data Smash untuk TID ini.'));
-  // 3. histori parsing
-  const pr=c=>(PIDX[c].get(t)||[]);
+  E.push(`<h4>Histori Kunjungan <small>${v.length} kunjungan (Smash)</small></h4>`+tb([['No'],['Start'],['Finish'],['Service_type'],['Engineer'],['Lokasi'],['Action']],v.map((x,i)=>`<tr><td>${i+1}</td><td>${dd(x.s)}</td><td>${dd(x.f)}</td><td>${x.sv?esc(x.sv):'<span class="srcnote">-</span>'}</td><td>${x.e?esc(x.e):'<span class="srcnote">-</span>'}</td><td>${lok}</td><td class="ac">${x.ac?esc(x.ac):'<span class="srcnote">-</span>'}</td></tr>`),0,'Belum ada data Smash untuk TID ini.'));
+  // 3. histori parsing (tidak ditampilkan untuk MNELTEK)
+  if(!mr){const pr=c=>(PIDX[c].get(t)||[]);
   const pt=(c,n)=>{const r=pr(c);return `<div><h4>Histori Parsing &middot; ${n} <small>${r.length?r.length+' pesan':''}</small></h4>`+tb([['Tanggal Message'],['Error Code']],r.slice().sort((a,b)=>tk(a[1])-tk(b[1])).slice(-300).map(x=>`<tr><td>${fmtS(x[1])}</td><td>${esc(x[2])}</td></tr>`),0,`Tidak ada pesan ${n} untuk TID ini.`)+'</div>'};
-  E.push(`<div class="sgp">${pt('SETOR','Setor')}${pt('TARIK','Tarik')}</div>`);
+  E.push(`<div class="sgp">${pt('SETOR','Setor')}${pt('TARIK','Tarik')}</div>`)}
   // 4/5. part & baby part
   const P=[],B=[];v.forEach(x=>{(x.p||[]).forEach(p=>P.push([x.f||x.s,p]));(x.bb||[]).forEach(b=>B.push([x.f||x.s,b]))});
   E.push(`<div class="sgp"><div><h4>Histori Part <small>${P.length?P.length+' part':''}</small></h4>`+tb([['Tanggal'],['Part'],['SN lama'],['SN baru']],P.map(([f,[n,a,b]])=>`<tr><td>${fmtD(f).slice(0,10)}</td><td>${esc(n)}</td><td>${sn(a)?esc(a):'<span class="srcnote">-</span>'}</td><td>${sn(b)?esc(b):'<span class="srcnote">-</span>'}</td></tr>`),0,v.length?'Tidak ada part diganti.':'Belum ada data Smash untuk TID ini.')+`</div><div><h4>Histori Baby Part <small>${B.length?B.reduce((a,[,b])=>a+b[1],0)+' pcs':''}</small></h4>`+tb([['Tanggal'],['Baby Part'],['Jumlah',1]],B.map(([f,[n,q]])=>`<tr><td>${fmtD(f).slice(0,10)}</td><td>${esc(n)}</td><td class="r">${q}</td></tr>`),0,v.length?'Tidak ada baby part.':'Belum ada data Smash untuk TID ini.')+`</div></div>`);
   // 6. data Master TID ini (kolom sama seperti menu Master)
-  {const blocks=CATS.map(([c,n])=>{const rows=(DATA[c]||[]).filter(r=>r[0]===t);if(!rows.length)return '';const ci=mCols(c),hd=ci.map(i=>(MH[c]||[])[i]);
+  if(mr)E.push(kMasterHtml(mr));else{const blocks=CATS.map(([c,n])=>{const rows=(DATA[c]||[]).filter(r=>r[0]===t);if(!rows.length)return '';const ci=mCols(c),hd=ci.map(i=>(MH[c]||[])[i]);
     return `<div style="margin-bottom:10px"><div class="srcnote" style="margin:4px 0">${esc(n)} &middot; ${rows.length} baris</div><div class="sgsc" style="max-height:230px"><table class="sgtb"><tr>${hd.map(x=>`<th>${esc(x)}</th>`).join('')}</tr>${rows.slice(0,200).map(r=>{const f=mFull(c,r,(MH[c]||[]).length);return `<tr>${ci.map(i=>`<td>${f[i]==null||f[i]===''?'<span class="srcnote">-</span>':esc(f[i])}</td>`).join('')}</tr>`}).join('')}</table></div></div>`}).join('');
     E.push(`<h4>Data Master <small>baris ER / Komplen Tarik / Komplen Setor untuk TID ini</small></h4>`+(blocks||'<div class="sgsc"><table class="sgtb"><tr><td class="empty">Tidak ada data Master untuk TID ini.</td></tr></table></div>'))}
   return E.join('')}
@@ -850,6 +884,148 @@ function master(){
   $('#mTb').innerHTML=hd.length?'<tr>'+hd.map(x=>`<th>${esc(x)}</th>`).join('')+'</tr>'+L.slice(0,lim).map(r=>{const f=mFull(c,r,(MH[c]||[]).length);return '<tr>'+ci.map(i=>{const t=esc(mFmt(f[i]));return `<td title="${t}">${t}</td>`}).join('')+'</tr>'}).join(''):'<tr><td>Data Master lengkap belum tersedia. Upload Master lewat Upload Data.</td></tr>';
   $('#mMore').innerHTML=L.length>lim?`<button class="pill" id="mMoreB">Tampilkan ${Math.min(300,L.length-lim)} baris berikutnya (${lim.toLocaleString('id-ID')} dari ${L.length.toLocaleString('id-ID')})</button>`:'';
 }
+// ---- Suggest untuk TID MNELTEK: sumber datanya file upload MNELTEK + Smash
+function kRowsOf(t){return [...kUniq('ER'),...kUniq('KN')].filter(o=>o.tid===t).sort((a,b)=>(a.d||'').localeCompare(b.d||''))}
+function kFirst(rows,re){for(let i=rows.length-1;i>=0;i--){const v=kGet(rows[i],re);if(v)return v}return ''}
+const kWhen=o=>kGet(o,/^tanggal elastic$/i)||kGet(o,/^date$/i)||o.d;
+function kInfo(t,rows){const z=kZones().get(String(t).trim()),last=rows[rows.length-1],lc=LOCM.get(t);
+  return [(lc&&lc[0])||kFirst(rows,/^lokasi$/i)||kFirst(rows,/^area group$/i),kFirst(rows,/^kanwil$/i),z?'Zona '+z:'',last?(last.t==='ER'?'Message ':'Date ')+mFmt(kWhen(last)):'',`Frek ${rows.length}`].filter(Boolean).join(' · ')}
+function kEvents(rows){return CATS.map(([c,n])=>{const a=rows.filter(o=>kCat(o)===c);if(!a.length)return '';const sum=c==='ER'?a.length:a.reduce((x,o)=>x+Math.max(1,parseInt(kGet(o,/^jumlah complain$/i))||1),0);
+  return `<tr><td>${esc(n)}</td><td>${c==='ER'?'Tanggal Elastic ER':'Date Komplen'}</td><td>${sum}x</td><td>${a.map(o=>esc(mFmt(kWhen(o)))+(kGet(o,/^error code$/i)?' <b>['+esc(kGet(o,/^error code$/i))+']</b>':'')).join(' &middot; ')}</td></tr>`}).filter(Boolean)}
+function kMasterHtml(rows){const blocks=['ER','KN'].map(k=>{const a=rows.filter(o=>o.t===k);if(!a.length)return '';const hd=[...new Set(a.flatMap(o=>o.h))];
+  return `<div style="margin-bottom:10px"><div class="srcnote" style="margin:4px 0">${esc(KNAME[k])} &middot; ${a.length} baris</div><div class="sgsc" style="max-height:230px"><table class="sgtb"><tr>${hd.map(x=>`<th>${esc(x)}</th>`).join('')}</tr>${a.map(o=>'<tr>'+hd.map(h=>{const v=mFmt(o.v[o.h.indexOf(h)]);return `<td>${v?esc(v):'<span class="srcnote">-</span>'}</td>`}).join('')+'</tr>').join('')}</table></div></div>`}).join('');
+  return `<h4>Data Master <small>baris dari file upload MNELTEK untuk TID ini</small></h4>`+blocks}
+// ---- MNELTEK: data ER dan Komplen Nasabah sendiri (TID berbeda), hanya dari Upload di halaman ini; disimpan terpisah di browser
+const KOPEN=new Set();let KLIM=300,KOUT=[[],[]],KDB=null,KBUSY=false;
+const KSTORE={ER:new Map(),KN:new Map()},KNAME={ALL:'Semua',ER:'ER',KN:'Komplen Nasabah'};
+const kmsg=(t,c)=>{const e=$('#kMsg');e.textContent=t;e.className='msg '+(c||'')};
+const kReady=new Promise(res=>{try{const q=indexedDB.open('tidmon_mneltek',1);
+  q.onupgradeneeded=()=>q.result.createObjectStore('rows');
+  q.onsuccess=()=>{KDB=q.result;try{const c=KDB.transaction('rows').objectStore('rows').openCursor();
+    c.onsuccess=()=>{const x=c.result;if(x){KSTORE[x.value.t].set(x.key,x.value);x.continue()}else{res();mneltek()}};c.onerror=()=>res()}catch(e){res()}};
+  q.onerror=()=>res()}catch(e){res()}});
+const kWrite=fn=>new Promise(res=>{if(!KDB)return res(false);try{const t=KDB.transaction('rows','readwrite');fn(t.objectStore('rows'));t.oncomplete=()=>res(true);t.onerror=t.onabort=()=>res(false)}catch(e){res(false)}});
+const kIso=v=>{let m=String(v).match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/);if(m)return `${m[3]}-${two(m[2])}-${two(m[1])}`;return evNorm(String(v))};
+// Baris kembar dihitung sekali. ER: TID + waktu kejadian (sampai menit) + error code. Komplen: TID + tanggal + calltype + NO + jumlah.
+const kStamp=v=>{const s=String(v||'').trim(),m=s.match(/^(\S+)[ T]+(\d{1,2})[:.](\d\d)/);return kIso(m?m[1]:s).slice(0,10)+(m?' '+two(m[2])+':'+m[3]:'')};
+function kUniq(t){const m=new Map();
+  for(const [key,o] of KSTORE[t]){const g=re=>kGet(o,re);let id;
+    if(t==='ER'){const w=g(/^tanggal message$/i)||g(/^tanggal elastic$/i);id=w?[o.tid.trim(),kStamp(w),g(/^error code$/i).toUpperCase()].join('|'):key}
+    else id=o.d?[o.tid.trim(),o.d,kCat(o),g(/^calltype id$/i),g(/^no$/i),g(/^jumlah complain$/i)].join('|'):key;
+    const old=m.get(id),n=x=>x.v.filter(v=>String(v).trim()).length;if(!old||n(o)>n(old))m.set(id,o)}
+  return [...m.values()]}
+function kParse(wb,t){
+  const re=t==='ER'?/\bER\b/i:/kompl|tarik|setor/i;
+  let names=wb.SheetNames.filter(n=>re.test(n)&&!/pivot|filter/i.test(n));
+  if(!names.length&&wb.SheetNames.length===1)names=wb.SheetNames.slice();
+  if(!names.length)throw new Error('Sheet '+KNAME[t]+' tidak ditemukan. Sheet di file: '+wb.SheetNames.join(', '));
+  const out=[],seen=new Map();
+  for(const n of names){const ws=wb.Sheets[n];if(!ws['!ref'])continue;const rg=XLSX.utils.decode_range(ws['!ref']);
+    let top=-1,h=[];for(let r=0;r<=Math.min(rg.e.r,15)&&top<0;r++){const a=Array.from({length:rg.e.c+1},(_,c)=>cell(ws,r,c));if(a.some(x=>x.toLowerCase()==='tid')){top=r;h=a}}
+    if(top<0)continue;
+    const isKN=h.some(x=>/^(calltype id|kategori complain|jumlah complain)$/i.test(x)),isER=h.some(x=>/^(error code|tanggal elastic)$/i.test(x));
+    if(t==='ER'&&isKN&&!isER)throw new Error('Ini file Komplen Nasabah. Gunakan tombol "Upload Komplen".');
+    if(t==='KN'&&isER&&!isKN)throw new Error('Ini file ER. Gunakan tombol "Upload ER".');
+    const low=h.map(x=>x.toLowerCase()),at=w=>{for(const k of w){const i=low.indexOf(k);if(i>=0)return i}return -1},
+      it=at(['tid']),id=at(['tanggal elastic','tanggal message','date','date er','tanggal']),ino=at(['no']),iec=at(['error code']),ict=at(['calltype id']),im=at(['tanggal message']);
+    for(let r=top+1;r<=rg.e.r;r++){const v=h.map((_,c)=>cell(ws,r,c));if(!v[it])continue;
+      const g=i=>i<0?'':v[i],base=[t,v[it],g(id),g(im),g(iec),g(ino),g(ict)].join('|'),k0=seen.get(base)||0;seen.set(base,k0+1);
+      const hh=[],vv=[];h.forEach((x,c)=>{if(x){hh.push(x);vv.push(v[c])}});
+      out.push([base+'|'+k0,{t,sn:n,tid:v[it],d:kIso(g(id)),h:hh,v:vv}])}}
+  if(!out.length)throw new Error('Tidak ada baris data. Pastikan ada judul kolom "TID".');
+  return out}
+async function kUpload(file,t){
+  if(KBUSY)return;
+  if(typeof XLSX==='undefined'){kmsg('Library pembaca Excel belum termuat. Sambungkan internet lalu muat ulang halaman.','e');return}
+  KBUSY=true;kmsg('Membaca '+file.name+' ... mohon tunggu');
+  try{await kReady;
+    const rows=kParse(XLSX.read(new Uint8Array(await file.arrayBuffer()),{type:'array',cellDates:true}),t);
+    let nw=0,up=0,sm=0;const put=[];
+    const now=Date.now(),bare=x=>JSON.stringify(Object.assign({},x,{u:undefined}));
+    for(const [k,o] of rows){const old=KSTORE[t].get(k);if(!old)nw++;else if(bare(old)===bare(o)){sm++;continue}else up++;o.u=now;KSTORE[t].set(k,o);put.push([k,o])}
+    if(put.length)setTimeout(()=>ghDirty(['mn']),0);
+    const ok=!put.length||await kWrite(st=>put.forEach(([k,o])=>st.put(o,k)));
+    S.kd=t;S.kmonth='ALL';S.kweek='Semua Week';S.kst='total';S.kq='';$('#kQ').value='';KLIM=300;mneltek();
+    kmsg(`Berhasil (${KNAME[t]}): ${nw.toLocaleString('id-ID')} baris baru, ${up.toLocaleString('id-ID')} diperbarui, ${sm.toLocaleString('id-ID')} sudah ada.`+(ok?'':' PERHATIAN: gagal menyimpan ke browser, data hilang jika halaman ditutup.'),ok?'o':'e');
+  }catch(e){kmsg('Gagal: '+e.message,'e')}
+  KBUSY=false}
+const KSTS=[['total','Total TID'],['t3','Tiering 3'],['sudah','Sudah Kunjungan']],KSC=['total','ulang','sudah'],kMin=()=>S.kweek==='Semua Week'?4:3;
+const kGet=(o,re)=>{const i=o.h.findIndex(h=>re.test(String(h).trim()));return i<0?'':String(o.v[i]).trim()};
+const kCat=o=>{if(o.t==='ER')return 'ER';const c=kGet(o,/^calltype id$/i),n=o.sn||'';return c==='8915'||(c!=='8812'&&/setor/i.test(n))?'SETOR':c==='8812'||/tarik/i.test(n)?'TARIK':''};
+const kMonth=o=>S.kmonth==='ALL'||String(parseInt((o.d||'').slice(5,7)))===S.kmonth;
+const kWeek=o=>S.kweek==='Semua Week'||kGet(o,/^week$/i).replace(/\s+/g,' ').toLowerCase()===S.kweek.toLowerCase();
+// Jumlah terkena = banyaknya baris TID di data upload sesuai filter (komplen memakai "Jumlah Complain"). Tiering 3: Semua Week = lebih dari 3x (minimal 4x) dalam 4 week; per week = minimal 3x.
+// Sudah Kunjungan: Semua Week = ada finish di bulan kejadian terakhir TID; per week = ada finish sejak awal bulan kejadian pertama.
+function kVisits(){const m=new Map(),hd=(MH.SMASH||[]).map(x=>String(x).trim().toLowerCase()),fi=hd.indexOf('finish'),st=hd.indexOf('so_status'),en=hd.indexOf('engineer');
+  const add=(t,f)=>{t=String(t).trim();if(f)for(const k of [t,t+'|'+f.slice(0,7)])if(f>(m.get(k)||''))m.set(k,f)};
+  if(fi>=0)for(const r of msmRows()){const a=mFull('SMASH',r,hd.length);if(st>=0&&String(a[st]||'').toLowerCase()==='cancel')continue;if(en>=0&&String(a[en]||'').toLowerCase().startsWith('smash_ce_test'))continue;add(r[2],String(a[fi]||''))}
+  VISALL.forEach((a,t)=>a.forEach(x=>add(t,x.f)));return m}
+// Zona per TID dari Data Smash (kunjungan terbaru); kalau tidak ada, dari Master Smash
+function kZones(){const m=new Map(),best=new Map(),hd=(MH.SMASH||[]).map(x=>String(x).trim().toLowerCase()),zi=hd.indexOf('zone'),fi=hd.indexOf('finish');
+  if(zi>=0)for(const r of msmRows()){const a=mFull('SMASH',r,hd.length),t=String(r[2]).trim(),z=String(a[zi]||'').trim().replace(/^(\d+)\.0+$/,'$1'),f=String(a[fi]||r[1]||'');if(!z)continue;if(!best.has(t)||f>=best.get(t)){best.set(t,f);m.set(t,z)}}
+  zoneMap().forEach((z,t)=>m.set(t,z));return m}
+function kCalc(){const R={},rows=[...kUniq('ER'),...kUniq('KN')].filter(o=>kMonth(o)&&kWeek(o)),last=kVisits();let noCat=0;
+  for(const [c] of CATS)R[c]=new Map();
+  for(const o of rows){const c=kCat(o);if(!c){noCat++;continue}let x=R[c].get(o.tid);if(!x)R[c].set(o.tid,x={n:0,d:''});x.n+=c==='ER'?1:Math.max(1,parseInt(kGet(o,/^jumlah complain$/i))||1);if(o.d&&(!x.d||o.d<x.d))x.d=o.d;if(o.d&&(!x.l||o.d>x.l))x.l=o.d}
+  const set={},info={};let once=0;
+  for(const [c] of CATS){const a=[...R[c]],hit=a.filter(x=>x[1].n>=kMin());if(kCats().some(k=>k[0]===c))once+=a.length-hit.length;
+    for(const [t,x] of hit){const id=String(t).trim();
+      // Semua Week: hanya finish di bulan kejadian terakhir TID
+      if(S.kweek==='Semua Week'&&x.l){x.v=last.get(id+'|'+x.l.slice(0,7))||'';continue}
+      const f=last.get(id)||'';x.v=f&&(!x.d||f.slice(0,10)>=x.d.slice(0,7)+'-01')?f:''}
+    info[c]=R[c];set[c]={total:hit.map(x=>x[0]),t3:hit.map(x=>x[0]),belum:hit.filter(x=>!x[1].v).map(x=>x[0]),sudah:hit.filter(x=>x[1].v).map(x=>x[0])}}
+  return {set,info,once,noCat,rows}}
+const kCats=()=>CATS.filter(([c])=>S.kd==='ALL'||(S.kd==='ER')===(c==='ER'));
+function kDash(K){const cs=kCats(),R=K.set,n=k=>cs.reduce((a,[c])=>a+R[c][k].length,0);
+  seg('#sKw',[['Semua Week','Semua Week'],...WEEKS.map(w=>[w,w])],S.kweek,'kweek');
+  $('#kKpis').innerHTML=KSTS.map(([k,l])=>`<div class="kpi ${S.kst===k?'on':''}" data-kk="${k}"><div class="t">${l}</div><div class="n">${n(k)}</div><div class="s">${cs.map(([c,m],i)=>`<span class="tag ${c==='ER'?'g':c==='SETOR'?'b':''}">${m} ${R[c][k].length}</span>`).join('')}</div>${k==='t3'?`<div class="s">${[['sudah','Sudah Kunjungan'],['belum','Belum']].map(([x,t])=>`<span class="tag" data-kk="${x}" style="cursor:pointer;color:${SC[x]}">${t} <b>${n(x)}</b></span>`).join('')}</div>`:''}</div>`).join('');
+  const w=[];if(K.once)w.push(K.once.toLocaleString('id-ID')+' TID yang terkena kurang dari '+kMin()+' kali tidak masuk hitungan dan tidak ditampilkan di tabel.');
+  if(K.noCat)w.push(K.noCat+' baris komplen tidak dihitung (Calltype ID bukan 8812/8915 dan nama sheet tidak menyebut Setor/Tarik).');$('#kWarn').textContent=w.join(' ');
+  const mx=Math.max(1,...cs.flatMap(([c])=>KSTS.map(([k])=>R[c][k].length))),W=560,H=250,p=36,bw=26,gw=(W-p-10)/cs.length;let g=`<svg viewBox="0 0 ${W} ${H}" width="100%">`;
+  for(let i=0;i<=4;i++){const y=H-p-(H-p-24)*i/4;g+=`<line x1="${p}" x2="${W-6}" y1="${y}" y2="${y}" stroke="#1f2e46"/><text x="${p-6}" y="${y+4}" font-size="10" text-anchor="end" fill="#8795ab">${Math.round(mx*i/4)}</text>`}
+  cs.forEach(([c,m],i)=>{const x0=p+gw*i+(gw-(bw+5)*KSTS.length)/2;KSTS.forEach(([k],j)=>{const v=R[c][k].length,h=(H-p-24)*v/mx,x=x0+j*(bw+5);g+=`<rect x="${x}" y="${H-p-h}" width="${bw}" height="${h}" rx="3" fill="${SC[KSC[j]]}" opacity=".9"/><text x="${x+bw/2}" y="${H-p-h-5}" font-size="10.5" font-weight="600" text-anchor="middle" fill="#e8edf5">${v}</text>`});g+=`<text x="${p+gw*i+gw/2}" y="${H-12}" font-size="12" text-anchor="middle" fill="#b4bfd0">${m}</text>`});
+  $('#kChart').innerHTML=g+'</svg>';$('#kLg').innerHTML=KSTS.map(([,l],j)=>`<span><i style="background:${SC[KSC[j]]}"></i>${l}</span>`).join('');
+  const v=cs.map(([c])=>R[c].total.length),T=n('total'),C=2*Math.PI*60;let off=0,d='<svg viewBox="0 0 160 160" width="140"><circle cx="80" cy="80" r="60" fill="none" stroke="#1b2a42" stroke-width="22"/>';
+  if(T)cs.forEach(([c],i)=>{const l=C*v[i]/T;d+=`<circle cx="80" cy="80" r="60" fill="none" stroke="${CCOL[c]}" stroke-width="22" stroke-dasharray="${l} ${C-l}" stroke-dashoffset="${-off}" transform="rotate(-90 80 80)"/>`;off+=l});
+  d+=`<text x="80" y="82" text-anchor="middle" font-size="26" font-weight="600" fill="#e8edf5">${T}</text><text x="80" y="100" text-anchor="middle" font-size="10" fill="#8795ab">Total TID</text></svg>`;
+  $('#kDonut').innerHTML=d+`<div style="display:grid;gap:8px">${cs.map(([c,m],i)=>`<div><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${CCOL[c]};margin-right:8px"></i>${m} <b>${v[i]}</b> <span class="srcnote">(${T?Math.round(v[i]/T*100):0}%)</span></div>`).join('')}</div>`}
+function mneltek(){
+  if(S.view!=='mneltek')return;
+  const K=kCalc();kDash(K);
+  seg('#sKd',[['ALL','Semua'],['ER','ER'],['KN','Komplen Nasabah']],S.kd,'kd');
+  seg('#sKm',[['ALL','Semua Bulan'],...MONTHS.map((m,i)=>[String(i+1),m])],S.kmonth,'kmonth');
+  const all=(S.kd==='ALL'?['ER','KN']:[S.kd]).flatMap(kUniq),q=(S.kq||'').toLowerCase().trim();
+  const pick=c=>!!c&&K.set[c][S.kst].includes(o_tid);let o_tid='';
+  const L=all.filter(o=>{o_tid=o.tid;return kMonth(o)&&kWeek(o)&&pick(kCat(o))&&(!q||o.tid.toLowerCase().includes(q))});
+  const names=[...new Map(all.flatMap(o=>o.h).map(n=>[n.toLowerCase(),n])).values()];
+  // kolom GROUP / Zona dari file diganti ZONA dari Smash
+  let zAt=names.findIndex(n=>/^(group|zona|zone)$/i.test(n));for(let i=names.length-1;i>=0;i--)if(/^(group|zona|zone)$/i.test(names[i]))names.splice(i,1);
+  const col=names.map(n=>{const low=n.toLowerCase(),txt=o=>mFmt(o.v[o.h.findIndex(h=>h.toLowerCase()===low)]);return [n,o=>esc(txt(o)),0,txt]});
+  const inf=o=>K.info[kCat(o)].get(o.tid),ex=(n,fn)=>[n,o=>esc(fn(o)),0,fn];
+  if(col.length)col.unshift(ex('Tiering',o=>'Tiering 3'),ex('Jumlah Terkena',o=>inf(o).n+'x'),ex('Kunjungan Terakhir',o=>inf(o).v?mFmt(inf(o).v):'Belum'));
+  if(col.length){const zm=kZones(),zt=o=>zm.get(o.tid.trim())||'-';col.splice(zAt<0?col.length:zAt,0,['ZONA',o=>esc(zt(o)),0,zt])}
+  if(col.length){const sg=o=>((SUGG[o.tid]||{}).x||'');col.unshift(['Suggest',o=>`<div class="sgc" data-ksg="${esc(o.tid)}" data-sgc="${esc(o.tid)}">${sgHtml(o.tid)}</div>`,0,sg])}
+  if(col.length&&S.kd==='ALL')col.unshift(ex('Data',o=>CN[kCat(o)]||'Komplen'));
+  L.sort((x,y)=>inf(y).n-inf(x).n||x.tid.localeCompare(y.tid)||(x.d||'').localeCompare(y.d||''));
+  KOUT=[L,col];
+  $('#kT').textContent=KNAME[S.kd]+(S.kst==='total'?'':' · '+(S.kst==='belum'?'Belum Kunjungan':KSTS.find(x=>x[0]===S.kst)[1]))+' | '+(S.kmonth==='ALL'?'Semua Bulan':MONTHS[S.kmonth-1])+' ('+L.length.toLocaleString('id-ID')+' baris)';
+  // satu baris per TID (kejadian terbaru); klik TID untuk menampilkan semua kejadiannya. Unduhan tetap berisi semua baris.
+  const G=new Map();L.forEach(o=>{const k=kCat(o)+'|'+o.tid;(G.get(k)||G.set(k,[]).get(k)).push(o)});
+  const shown=col.filter(c=>c[0].toLowerCase()!=='tid'),gs=[...G],cell1=(c,o)=>`<td title="${c[1](o)}"><div class="act">${c[1](o)}</div></td>`;
+  const row=(k,o,n,open,child)=>`<tr${child?' class="ksub"':''}><td style="white-space:nowrap">${child?'':`<span class="tidl" data-ktid="${esc(k)}" title="Klik untuk ${open?'menutup':'melihat semua kejadian'}">${open?'&#9662;':'&#9656;'} ${esc(o.tid)}</span>${n>1?` <span class="srcnote">(${n})</span>`:''}`}</td>`+shown.map(c=>c[0]==='Suggest'?(child?'<td></td>':`<td>${c[1](o)}</td>`):cell1(c,o)).join('')+'</tr>';
+  $('#kT').textContent=$('#kT').textContent.replace(/\(.*\)$/,`(${gs.length.toLocaleString('id-ID')} TID · ${L.length.toLocaleString('id-ID')} baris)`);
+  $('#kTb').innerHTML=(col.length?'<tr><th>TID</th>'+shown.map(c=>`<th>${esc(c[0])}</th>`).join('')+'</tr>':'')+(gs.length?gs.slice(0,KLIM).map(([k,a])=>{const open=KOPEN.has(k),last=a[a.length-1];return row(k,last,a.length,open,false)+(open?a.slice(0,-1).reverse().map(o=>row(k,o,0,false,true)).join(''):'')}).join(''):`<tr><td colspan="${shown.length+1}" class="empty">${all.length?'Tidak ada TID yang terkena 2 kali atau lebih pada pilihan ini. Coba Semua Bulan dan Semua Week.':'Belum ada data. Klik tombol '+(S.kd==='ER'?'Upload ER':S.kd==='KN'?'Upload Komplen':'Upload ER atau Upload Komplen')+'.'}</td></tr>`);
+  $('#kMore').innerHTML=gs.length>KLIM?`<button class="pill" id="kMoreB">Tampilkan TID berikutnya (${KLIM.toLocaleString('id-ID')} dari ${gs.length.toLocaleString('id-ID')})</button>`:'';
+}
+let KTGT='ER';
+for(const t of ['ER','KN'])$('#kUp'+t).onclick=()=>{KTGT=t;$('#kFile').click()};
+$('#kFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)kUpload(f,KTGT)};
+$('#kDel').onclick=async()=>{const t=S.kd;if(t==='ALL'){kmsg('Pilih DATA ER atau Komplen Nasabah dulu sebelum menghapus.','e');return}const n=KSTORE[t].size;if(!n){kmsg('Belum ada data tersimpan.');return}
+  if(!confirm(`Hapus ${n.toLocaleString('id-ID')} baris ${KNAME[t]} MNELTEK dari browser ini?${GH.token?' Di perangkat lain juga akan terhapus setelah sinkron.':''}`))return;
+  const keys=[...KSTORE[t].keys()];await kWrite(st=>keys.forEach(k=>st.delete(k)));KSTORE[t].clear();{const c=mnClr();c[t]=Date.now();mnClrSet(c)}ghDirty(['mn']);mneltek();kmsg('Data dihapus.','o')};
+$('#kQ').oninput=e=>{S.kq=e.target.value;KLIM=300;mneltek()};
+$('#kX').onclick=()=>{if(!KOUT[0].length){kmsg('Tidak ada data untuk diunduh.','e');return}dl(KOUT[0],`MNELTEK_${KNAME[S.kd].replace(' ','_')}_${S.kmonth==='ALL'?'Semua_Bulan':MONTHS[S.kmonth-1]}.xlsx`,KOUT[1])};
+document.addEventListener('click',e=>{const q=e.target.closest('[data-ksg]');if(q){openSg(q.dataset.ksg,'mn');return}const t=e.target.closest('[data-ktid]');if(t){const x=t.dataset.ktid;KOPEN.has(x)?KOPEN.delete(x):KOPEN.add(x);mneltek();return}const k=e.target.closest('[data-kk]');if(k){S.kst=k.dataset.kk;KLIM=300;mneltek();return}if(e.target.closest('#kMoreB')){KLIM+=300;mneltek()}if(e.target.closest('[data-g="kd"],[data-g="kmonth"],[data-g="kweek"]')){KLIM=300;kmsg('');mneltek()}});
 $('#mQ').oninput=e=>{S.mq=e.target.value;S.mlim=300;master()};
 document.addEventListener('click',e=>{if(e.target.closest('#mMoreB')){S.mlim=(S.mlim||300)+300;master()}});
 $('#mBk').onclick=()=>$('#navHome').click();
@@ -1343,7 +1519,11 @@ zdata().then(()=>{mhInit();SM_BASE=DATA.SMASH;MSM_BASE=DATA.MSM||[];LOC_BASE=DAT
 const GH={repo:'Azharderen1112/sheetotomatis',token:'',dirty:{},busy:false,tm:null,st:'off',msg:'Belum disinkronkan'};
 try{const c=JSON.parse(localStorage.getItem('tidmon_gh')||'{}');if(c.repo)GH.repo=c.repo;GH.token=c.token||'';GH.dirty=c.dirty||{}}catch(e){}
 const ghKeep=()=>{try{localStorage.setItem('tidmon_gh',JSON.stringify({repo:GH.repo,token:GH.token,dirty:GH.dirty}))}catch(e){}};
-const GP={core:'tidmon-core.json.gz',smash:'tidmon-smash.json.gz',parse:'tidmon-parse.json.gz',msm:'tidmon-msm.json.gz'},GPN=['core','smash','parse','msm'];
+const GP={core:'tidmon-core.json.gz',smash:'tidmon-smash.json.gz',parse:'tidmon-parse.json.gz',msm:'tidmon-msm.json.gz',mn:'tidmon-mneltek.json.gz',ev:'tidmon-master.json.gz'},GPN=['core','smash','parse','msm','mn','ev'];
+// MNELTEK: waktu Hapus terakhir per jenis data, supaya data yang dihapus tidak muncul lagi dari perangkat lain
+const mnClr=()=>lsJ('tidmon_mnclr',{}),mnClrSet=c=>{try{localStorage.setItem('tidmon_mnclr',JSON.stringify(c))}catch(e){}};
+// Nomor kartu tidak pernah ikut dikirim
+const mnSafe=o=>{const keep=o.h.map(h=>!/no\.?\s*kartu/i.test(h));return Object.assign({},o,{h:o.h.filter((_,i)=>keep[i]),v:o.v.filter((_,i)=>keep[i])})};
 const ghUrl=p=>`https://api.github.com/repos/${GH.repo}/contents/${p}`;
 const ghHd=a=>{const h={'Accept':a};if(GH.token)h.Authorization='Bearer '+GH.token;return h};
 const gzEnc=async s=>new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
@@ -1360,11 +1540,23 @@ async function ghSha(part){const r=await fetch(ghUrl(GP[part]),{headers:ghHd('ap
 const lsJ=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'')||d}catch(e){return d}};
 const GB={
   core:()=>({loc:[...SLOC],meta:SMETA,pmeta:PMETA,mh:lsJ('tidmon_mh',{})}),
-  smash:()=>({rows:[...STORE]}),parse:()=>({prs:[...PST.values()]}),msm:()=>({msm:[...MSTORE]})};
-const GN={core:()=>SLOC.size+SMETA.length+PMETA.length,smash:()=>STORE.size,parse:()=>PST.size,msm:()=>MSTORE.size};
+  smash:()=>({rows:[...STORE]}),parse:()=>({prs:[...PST.values()]}),msm:()=>({msm:[...MSTORE]}),
+  // Master: hanya ER/Komplen hasil upload file (data dari Google Sheet sudah sampai lewat Sinkron Sheet); nomor kartu dikosongkan
+  ev:()=>({ev:evUp().map(x=>{const h=MH[x.c]||[];return Object.assign({},x,{r:x.r.map((v,i)=>i===8&&v?v.map((y,j)=>/no\.?\s*kartu/i.test(h[j]||'')?'':y):v)})})}),
+  mn:()=>({clr:mnClr(),rows:['ER','KN'].flatMap(t=>[...KSTORE[t]].map(([k,o])=>[k,mnSafe(o)]))})};
+const GN={core:()=>SLOC.size+SMETA.length+PMETA.length,smash:()=>STORE.size,parse:()=>PST.size,msm:()=>MSTORE.size,ev:()=>evUp().length,mn:()=>KSTORE.ER.size+KSTORE.KN.size+Object.keys(mnClr()).length};
+const evUp=()=>[...EVST.values()].filter(x=>x.u||!EVFULL.includes(x.c));
 const jeq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 async function ghApply(part,o,lw){let ch=0;const put=(s,a)=>IDBOK&&a.length?IDB.put(s,a):0;
-  if(part==='core'){
+  if(part==='mn'){await kReady;const clr=mnClr(),dels=[],puts=[];
+    for(const t of ['ER','KN']){const c=(o.clr||{})[t]||0;if(c>(clr[t]||0)){clr[t]=c;for(const [k,x] of KSTORE[t])if((x.u||0)<c){KSTORE[t].delete(k);dels.push(k);ch++}}}
+    mnClrSet(clr);
+    for(const [k,x] of (o.rows||[])){if(!KSTORE[x.t]||(x.u||0)<(clr[x.t]||0))continue;const e=KSTORE[x.t].get(k);if(e&&(e.u||0)>=(x.u||0))continue;KSTORE[x.t].set(k,x);puts.push([k,x]);ch++}
+    if(dels.length||puts.length)await kWrite(st=>{dels.forEach(k=>st.delete(k));puts.forEach(([k,x])=>st.put(x,k))});
+  }else if(part==='ev'){
+    const pr=[];for(const x of (o.ev||[])){const e=EVST.get(x.k);
+      if(e&&((e.u||0)>=(x.u||0)||(!e.u&&EVFULL.includes(x.c))))continue;EVST.set(x.k,x);pr.push(x);ch++}await put('ev',pr);
+  }else if(part==='core'){
     const pl=[];(o.loc||[]).forEach(([w,l])=>{const e=SLOC.get(w);if(e&&(lw||jeq(e,l)))return;SLOC.set(w,l);pl.push({w,l});ch++});await put('loc',pl);
     for(const [arr,rm,st] of [[SMETA,o.meta,'meta'],[PMETA,o.pmeta,'pmeta']]){const have=new Set(arr.map(m=>m.t)),add=(rm||[]).filter(m=>!have.has(m.t));add.forEach(m=>arr.push(m));arr.sort((a,b)=>a.t-b.t);await put(st,add);ch+=add.length}
     {const lm=lsJ('tidmon_mh',{});let mc=0;for(const c in (o.mh||{}))if(!lm[c]){lm[c]=o.mh[c];MH[c]=o.mh[c];mc++}if(mc){try{localStorage.setItem('tidmon_mh',JSON.stringify(lm))}catch(e){}ch++}}
@@ -1378,7 +1570,7 @@ async function ghApply(part,o,lw){let ch=0;const put=(s,a)=>IDBOK&&a.length?IDB.
     for(const [k,r] of (o.msm||[])){const e=MSTORE.get(k);if(e?(lw||jeq(e,r)):jeq(base.get(k),r))continue;MSTORE.set(k,r);pr.push({k,r});ch++}await put('msm',pr);MSC=null}
   return ch}
 function ghRefresh(first){MSC=null;applyStore();pBuild();prep();if(first){S.month=defMonth();S.week=defWeek();S.rwk=S.week}render();smInfo();prInfo();evInfo()}
-async function ghPull(parts,first){let any=0;const nt=new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+async function ghPull(parts,first){await kReady;let any=0;const nt=new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
   for(const p of parts){ghUi('Mengambil '+p+' dari GitHub ...','busy');const o=await ghGet(p);
     if(!o){if(GN[p]())GH.dirty[p]=1;continue}
     const n=await ghApply(p,o,!!GH.dirty[p]);if(n){any++;if(p!=='msm')ghRefresh(first&&any===1)}}
@@ -1388,6 +1580,7 @@ async function ghPush(auto){
   if(GH.busy)return;GH.busy=true;clearTimeout(GH.tm);
   try{const ps=GPN.filter(p=>GH.dirty[p]);if(!ps.length&&!auto)GPN.forEach(p=>{if(GN[p]())ps.push(p)});
     if(!ps.length){ghUi('Tidak ada perubahan yang perlu disimpan','ok');return}
+    if((ps.includes('mn')||ps.includes('ev'))&&!(await mnAllowed())){for(const x of ['mn','ev']){const i=ps.indexOf(x);if(i>=0)ps.splice(i,1);delete GH.dirty[x]}ghKeep();if(!ps.length){ghUi('Data ER dan Komplen tidak dikirim karena repo publik','err');return}}
     await ghPull(ps,false);const done=[];
     for(const p of ps){if(!GN[p]())continue;ghUi('Menyimpan '+p+' ke GitHub ...','busy');
       const body=await toB64(await gzEnc(JSON.stringify(GB[p]())));
@@ -1396,10 +1589,26 @@ async function ghPush(auto){
       ghKeep()}
     ghKeep();ghUi('Tersimpan ke GitHub ('+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+'): '+done.join(', '),'ok')}
   catch(e){ghUi('Gagal menyimpan: '+e.message,'err')}finally{GH.busy=false}}
+async function mnAllowed(){const key='tidmon_mnpublic';try{if(localStorage.getItem(key)===GH.repo)return true}catch(e){}
+  const r=await fetch(`https://api.github.com/repos/${GH.repo}`,{headers:ghHd('application/vnd.github+json'),cache:'no-store'});if(!r.ok)throw await ghErr(r);
+  if((await r.json()).private)return true;
+  if(!confirm('Repo '+GH.repo+' bersifat PUBLIK. Data ER dan Komplen akan bisa dibaca siapa saja. Tetap kirim?'))return false;
+  try{localStorage.setItem(key,GH.repo)}catch(e){}return true}
+// Cek data baru dari perangkat lain: satu permintaan untuk semua file (hemat kuota GitHub tanpa token)
+let GHSEEN=null,GHLAST=0;
+async function ghWatch(){if(GH.busy||document.hidden||!navigator.onLine||Date.now()-GHLAST<60000)return;GHLAST=Date.now();GH.busy=true;
+  try{const r=await fetch(ghUrl(''),{headers:ghHd('application/vnd.github+json'),cache:'no-cache'});if(!r.ok)return;
+    const now={};(await r.json()).forEach(f=>{const p=GPN.find(x=>GP[x]===f.name);if(p)now[p]=f.sha});
+    const ps=GPN.filter(p=>now[p]&&(!GHSEEN||GHSEEN[p]!==now[p]));
+    if(GHSEEN&&ps.length){const n=await ghPull(ps,false);mneltek();if(n)ghUi('Data baru dari perangkat lain sudah masuk ('+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+')','ok')}
+    GHSEEN=now}
+  catch(e){ghUi('Gagal cek data baru: '+e.message,'err')}finally{GH.busy=false}}
+setInterval(ghWatch,120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)ghWatch()});
 function ghDirty(ps){ps.forEach(p=>GH.dirty[p]=1);ghKeep();ghUi(GH.msg,GH.st);clearTimeout(GH.tm);if(GH.token)GH.tm=setTimeout(()=>ghPush(true),15000)}
 async function ghBoot(){if(typeof DecompressionStream==='undefined'||!navigator.onLine){ghUi('Offline: memakai data di perangkat ini','off');return}
   try{GH.busy=true;const n=await ghPull(GPN,true);ghUi(n?'Data dari GitHub sudah digabung ('+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+')':'Data sudah sama dengan GitHub','ok')}
   catch(e){ghUi('Gagal mengambil dari GitHub: '+e.message,'err')}finally{GH.busy=false}
+  mneltek();ghWatch();
   if(GH.token&&Object.keys(GH.dirty).length)GH.tm=setTimeout(()=>ghPush(true),3000)}
 function ghOpen(){$('#ghR').value=GH.repo;$('#ghT').value=GH.token;ghUi(GH.msg,GH.st);$('#gh').classList.remove('hide')}
 const ghRead=()=>{GH.repo=($('#ghR').value.trim()||GH.repo).replace(/^https?:\/\/github\.com\//,'').replace(/\.git$/,'').replace(/\/$/,'');GH.token=$('#ghT').value.trim();ghKeep()};
@@ -1408,6 +1617,6 @@ $('#ghPl').onclick=async()=>{ghRead();if(GH.busy)return;GH.busy=true;try{const n
 $('#ghPs').onclick=()=>{ghRead();ghPush(false)};
 $('#ghTx').onclick=()=>{$('#ghT').value='';GH.token='';ghKeep();ghUi('Token dihapus dari perangkat ini','off')};
 {const w=(f,ps)=>async function(...a){const r=await f.apply(this,a);ghDirty(ps);return r};
- smMerge=w(smMerge,['smash','core']);prMerge=w(prMerge,['parse','core']);msMerge=w(msMerge,['msm'])}
+ smMerge=w(smMerge,['smash','core']);prMerge=w(prMerge,['parse','core']);msMerge=w(msMerge,['msm']);evMerge=w(evMerge,['ev','core'])}
 ghUi(GH.msg,'off');
 </script></body></html>
