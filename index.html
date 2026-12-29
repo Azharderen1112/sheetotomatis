@@ -161,7 +161,8 @@ tr.pr{cursor:pointer}.inl{display:inline-block;height:8px;background:#7DD3C8;bor
  <button class="nav" data-nav="report"><i>&#9636;</i>Report</button>
  <button class="nav" data-nav="smash"><i>&#9670;</i>Data Smash</button>
  <button class="nav" data-nav="harian"><i>&#9636;</i>Input Harian</button>
- <button class="nav" data-nav="parsing"><i>&#9776;</i>Parsing</button>
+ <button class="nav" data-nav="repeat"><i>&#8634;</i>Repeat</button>
+<button class="nav" data-nav="parsing"><i>&#9776;</i>Parsing</button>
  <button class="nav" id="navUp"><i>&#8679;</i>Upload Data</button>
  <button class="nav" id="synBtn" title="Sinkron real-time dengan Google Sheet"><i>&#9729;</i>Sinkron Sheet <span id="synDot" data-k="off" style="margin:0 0 0 6px"></span></button>
  <button class="nav" id="navGh" title="Sinkron data Smash, Parsing, Master Smash dan MNELTEK antar perangkat"><i>&#8645;</i>Sinkron Upload <span id="ghDot" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#6b7a90;margin-left:6px"></span></button>
@@ -191,6 +192,12 @@ tr.pr{cursor:pointer}.inl{display:inline-block;height:8px;background:#7DD3C8;bor
    <div class="sec">INPUT HARIAN &middot; ER, KOMPLEN SETOR DAN KOMPLEN TARIK</div>
    <div class="slc"><span class="lb">BULAN</span><div class="seg" id="sHm"></div></div>
    <div id="hrBody"></div>
+  </div>
+  <div class="view hide" id="v-repeat" data-v="repeat">
+   <div class="sec">REPEAT &middot; FINISH KEMBALI KURANG DARI 15 HARI (DATA SMASH)</div>
+   <div class="slc"><span class="lb">TAHUN</span><div class="seg" id="sRy"></div></div>
+   <div class="slc"><span class="lb">BULAN</span><div class="seg" id="sRb"></div></div>
+   <div class="card"><h3><span id="rpeT">Repeat</span><button class="pill gold" id="rpeX" style="cursor:pointer">Unduh Excel</button></h3><div class="srcnote" style="margin-bottom:8px">Satu baris = dua kunjungan berurutan pada TID yang sama. Bulan dan tahun mengikuti tanggal Finish 2. Semua service type dihitung.</div><div class="sc" style="max-height:620px;overflow:auto"><table id="rpeTb"></table></div></div>
   </div>
   <div class="view hide" id="v-mneltek" data-v="mneltek">
    <div class="sec">MNELTEK &middot; ER DAN KOMPLEN NASABAH</div>
@@ -418,10 +425,24 @@ function tbl(rows,cols,open,lim){
 // ---- INPUT HARIAN: jumlah per tanggal kejadian dari data ER / Komplen (Google Sheet) ----
 let HM='';
 const HC={ER:'#d6b27a',SETOR:'#3b82f6',TARIK:'#34d399'};
+// Rata-rata per hari = total dibagi jumlah tanggal yang ada inputan (kategori apa pun)
+const dayAvg=(days,val,k)=>{const n=days.filter(d=>CATS.some(([c])=>val(d,c)>0)).length;return n?days.reduce((a,d)=>a+val(d,k),0)/n:0};
+const fAvg=x=>x.toLocaleString('id-ID',{maximumFractionDigits:1});
+function dayAvgCard(days,C,val){const P=C.map(([k,n])=>({k,n,v:dayAvg(days,val,k)})),mx=Math.max(1,...P.map(x=>x.v)),jh=days.filter(d=>CATS.some(([c])=>val(d,c)>0)).length;
+  return `<div class="card" style="margin-bottom:14px"><h3>Rata-rata per Hari <small class="srcnote">dari ${jh} hari yang ada inputan &middot; gabungan ${fAvg(P.reduce((a,x)=>a+x.v,0))} per hari</small></h3><div style="display:flex;gap:16px;align-items:flex-end;justify-content:center;padding-top:8px">${P.map(x=>`<div style="flex:1;max-width:150px;text-align:center"><b>${fAvg(x.v)}</b><div style="height:${Math.round(x.v/mx*160)}px;background:${HC[x.k]};border-radius:6px 6px 0 0;margin:6px 0"></div><div>${x.n}</div></div>`).join('')}</div></div>`}
+// 5 area tertinggi pada satu tanggal (klik batang grafik atau baris tabel)
+const DAREA={},DSEL={};
+function top5Show(box){const sel=DSEL[box];document.querySelectorAll(box+' .top5').forEach(el=>el.innerHTML='');if(!sel)return;
+  const {d,k}=sel,el=document.querySelector(`${box} .top5[data-top="${box}|${k}"]`);if(!el||!DAREA[box])return;
+  const m=DAREA[box](d,k),all=Object.entries(m).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])),tot=all.reduce((a,x)=>a+x[1],0),mx=all.length?all[0][1]:1,nm=k==='ALL'?'Semua Kategori':CN[k];
+  el.innerHTML=`<div style="margin-top:10px;border:1px solid var(--bd);border-radius:10px;padding:12px"><div style="display:flex;justify-content:space-between;gap:10px;margin-bottom:8px"><b>5 Area Tertinggi &middot; ${nm} &middot; ${dTgl(d)} <span class="srcnote">total ${tot} dari ${all.length} area</span></b><button class="pill" data-top-x="${box}" style="cursor:pointer">Tutup</button></div>${all.slice(0,5).map(([a,n],i)=>`<div style="display:grid;grid-template-columns:22px minmax(120px,220px) 1fr 40px;gap:10px;align-items:center;margin:5px 0"><span class="srcnote">${i+1}</span><span>${esc(a)}</span><span style="background:#1b2a42;border-radius:4px;height:10px"><i style="display:block;height:10px;border-radius:4px;width:${n/mx*100}%;background:${HC[k]||'#d6b27a'}"></i></span><b style="text-align:right">${n}</b></div>`).join('')||'<div class="srcnote">Tidak ada data pada tanggal ini.</div>'}</div>`}
+document.addEventListener('click',e=>{const x=e.target.closest('[data-top-x]');if(x){delete DSEL[x.dataset.topX];top5Show(x.dataset.topX);return}
+  const g=e.target.closest('[data-day]');if(!g)return;const box=g.dataset.box;DSEL[box]={d:g.dataset.day,k:g.dataset.k};top5Show(box);
+  const el=document.querySelector(`${box} .top5[data-top="${box}|${g.dataset.k}"]`);if(el)el.scrollIntoView({block:'nearest',behavior:'smooth'})});
 // Grafik per hari untuk satu kategori (dipakai Input Harian utama dan MNELTEK)
-const dayGraf=(days,val,box)=>([k,n])=>{const tgl=d=>d.slice(8)+'/'+d.slice(5,7);const v=days.map(d=>val(d,k)),mx=Math.max(1,...v),W=Math.max(($(box).clientWidth||900)-34,days.length*34),H=210,bw=(W-10)/days.length,tot=v.reduce((a,b)=>a+b,0);
-    return `<div class="card" style="margin-bottom:14px"><h3>${n} <small class="srcnote">total ${tot.toLocaleString('id-ID')} &middot; tertinggi ${mx.toLocaleString('id-ID')} per hari</small></h3><div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display:block">${days.map((d,i)=>{const h=v[i]/mx*(H-48),x=5+i*bw,y=H-22-h;
-      return `<g><title>${tgl(d)} : ${v[i]}</title><rect x="${x+bw*.15}" y="${y}" width="${bw*.7}" height="${h}" rx="3" fill="${HC[k]}"/><text x="${x+bw/2}" y="${y-5}" text-anchor="middle" font-size="11" fill="#e8edf5">${v[i]}</text><text x="${x+bw/2}" y="${H-6}" text-anchor="middle" font-size="10" fill="#8795ab">${tgl(d)}</text></g>`}).join('')}</svg></div></div>`};
+const dayGraf=(days,val,box)=>([k,n])=>{const tgl=d=>d.slice(8)+'/'+d.slice(5,7);const v=days.map(d=>val(d,k)),mx=Math.max(1,...v),W=Math.max(($(box).clientWidth||900)-34,days.length*34),H=210,bw=(W-10)/days.length,tot=v.reduce((a,b)=>a+b,0),avg=dayAvg(days,val,k),ya=H-22-avg/mx*(H-48);
+    return `<div class="card" style="margin-bottom:14px"><h3>${n} <small class="srcnote">total ${tot.toLocaleString('id-ID')} &middot; tertinggi ${mx.toLocaleString('id-ID')} per hari &middot; <span style="color:#fff">rata-rata ${fAvg(avg)} per hari (garis putus-putus)</span> &middot; klik batang untuk 5 area tertinggi</small></h3><div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display:block">${days.map((d,i)=>{const h=v[i]/mx*(H-48),x=5+i*bw,y=H-22-h;
+      return `<g data-day="${d}" data-k="${k}" data-box="${box}" style="cursor:pointer"><title>${tgl(d)} : ${v[i]} (klik untuk 5 area tertinggi)</title><rect x="${x}" y="0" width="${bw}" height="${H}" fill="transparent"/><rect x="${x+bw*.15}" y="${y}" width="${bw*.7}" height="${h}" rx="3" fill="${HC[k]}"/><text x="${x+bw/2}" y="${y-5}" text-anchor="middle" font-size="11" fill="#e8edf5">${v[i]}</text><text x="${x+bw/2}" y="${H-6}" text-anchor="middle" font-size="10" fill="#8795ab">${tgl(d)}</text></g>`}).join('')}<line x1="5" x2="${W-5}" y1="${ya}" y2="${ya}" stroke="#fff" stroke-width="1.5" stroke-dasharray="6 4" opacity=".75" pointer-events="none"/></svg></div><div class="top5" data-top="${box}|${k}"></div></div>`};
 function harian(){if(S.view!=='harian')return;
   const day={},months=new Set();
   CATS.forEach(([k])=>(DATA[k]||[]).forEach(r=>{const d=String(evD(r,k)||'').slice(0,10);if(!/^\d{4}-\d\d-\d\d$/.test(d))return;months.add(d.slice(0,7));
@@ -434,7 +455,8 @@ function harian(){if(S.view!=='harian')return;
   for(let i=+have[0].slice(8);i<=+have[have.length-1].slice(8);i++)days.push(HM+'-'+two(i));
   const val=(d,k)=>(day[d]||{})[k]||0,tgl=d=>d.slice(8)+'/'+d.slice(5,7);
 
-  $('#hrBody').innerHTML=CATS.map(dayGraf(days,val,'#hrBody')).join('')+dayTable(days,CATS,val,'utama','Input_Harian_'+HM)+dayPeak(days,CATS,val)}
+  DAREA['#hrBody']=(d,k)=>{const m={};(k==='ALL'?CATS.map(c=>c[0]):[k]).forEach(c=>(DATA[c]||[]).forEach(r=>{if(String(evD(r,c)||'').slice(0,10)!==d)return;const a=r[3]||areaOf(r[0])||'(tanpa area group)';m[a]=(m[a]||0)+evW(r,c)}));return m};
+  $('#hrBody').innerHTML=dayAvgCard(days,CATS,val)+CATS.map(dayGraf(days,val,'#hrBody')).join('')+dayTable(days,CATS,val,'utama','Input_Harian_'+HM)+dayPeak(days,CATS,val);top5Show('#hrBody')}
 const dTgl=d=>d.split('-').reverse().join('/');
 const HX={};
 const dayTable=(days,C,val,key,name)=>(HX[key]={days,C,val,name},`<div class="card" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px"><h3 style="margin:0">Rincian per Hari</h3><button class="pill gold" data-hx="${key}" style="cursor:pointer">Unduh Excel</button></div><div style="overflow:auto;max-height:420px"><table><thead><tr><th>Tanggal</th>${C.map(c=>`<th>${c[1]}</th>`).join('')}<th>Total</th></tr></thead><tbody>${days.map(d=>`<tr><td>${dTgl(d)}</td>${C.map(([k])=>`<td>${val(d,k)}</td>`).join('')}<td><b>${C.reduce((a,[k])=>a+val(d,k),0)}</b></td></tr>`).join('')}</tbody></table></div></div>`);
@@ -450,10 +472,40 @@ function kHarian(){$('#v-mneltek').classList.toggle('khr',KHR);$('#kHrBtn').clas
   const C=kCats(),day={};
   [...kUniq('ER'),...kUniq('KN')].filter(o=>kMonth(o)&&kWeek(o)).forEach(o=>{const c=kCat(o),d=String(o.d||'').slice(0,10);if(!c||!/^\d{4}-\d\d-\d\d$/.test(d)||!C.some(x=>x[0]===c))return;
     const x=(day[d]=day[d]||{ER:0,SETOR:0,TARIK:0});x[c]+=c==='ER'?1:Math.max(1,parseInt(kGet(o,/^jumlah complain$/i))||1)});
-  const days=Object.keys(day).sort(),val=(d,k)=>day[d][k];
-  $('#kHr').innerHTML=days.length?C.map(dayGraf(days,val,'#kHr')).join('')+dayTable(days,C,val,'mn','MNELTEK_Input_Harian')+dayPeak(days,C,val):'<div class="card srcnote">Belum ada data pada pilihan ini. Upload ER atau Komplen di MNELTEK.</div>'}
+  const days=Object.keys(day).sort(),val=(d,k)=>(day[d]||{})[k]||0;
+  DAREA['#kHr']=(d,k)=>{const m={};[...kUniq('ER'),...kUniq('KN')].filter(o=>kMonth(o)&&kWeek(o)&&String(o.d||'').slice(0,10)===d).forEach(o=>{const c=kCat(o);if(!C.some(x=>x[0]===c)||(k!=='ALL'&&c!==k))return;const a=kGet(o,/^area group$/i)||areaOf(o.tid)||'(tanpa area group)';m[a]=(m[a]||0)+(c==='ER'?1:Math.max(1,parseInt(kGet(o,/^jumlah complain$/i))||1))});return m};
+  $('#kHr').innerHTML=days.length?dayAvgCard(days,C,val)+C.map(dayGraf(days,val,'#kHr')).join('')+dayTable(days,C,val,'mn','MNELTEK_Input_Harian')+dayPeak(days,C,val):'<div class="card srcnote">Belum ada data pada pilihan ini. Upload ER atau Komplen di MNELTEK.</div>';top5Show('#kHr')}
 document.addEventListener('click',e=>{if(e.target.closest('#kHrBtn')){KHR=!KHR;mneltek()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-hm]');if(b){HM=b.dataset.hm;harian()}});
+// ---- REPEAT: TID yang finish lagi kurang dari 15 hari setelah finish sebelumnya (Data Smash) ----
+const REP_HARI=15;let RY=null,RB=null,RPE=[];
+function repeatRows(){const out=[],day=f=>Date.parse(f.slice(0,10));
+  VISALL.forEach((a,tid)=>{if(!tid)return;const seen=new Set();
+    const v=a.filter(x=>/^\d{4}-\d\d-\d\d/.test(x.f||'')).sort((p,q)=>tk(p.f)-tk(q.f)).filter(x=>{const k=x.f.slice(0,16);return seen.has(k)?false:seen.add(k)});
+    for(let i=1;i<v.length;i++){const hr=Math.round((day(v[i].f)-day(v[i-1].f))/864e5);if(hr<REP_HARI)out.push({tid,a:v[i-1],b:v[i],hr,lok:(LOCM.get(tid)||[])[0]||areaOf(tid)||''})}});
+  return out.sort((x,y)=>tk(y.b.f)-tk(x.b.f)||x.tid.localeCompare(y.tid))}
+// Note manual: ikut penyimpanan dan sinkron isian Report, dengan awalan kunci "note|"
+const rZona=o=>zoneOf(o.tid)||o.b.z||o.a.z||'';
+const rKey=o=>'note|'+o.tid+'|'+o.b.f.slice(0,16),rNote=o=>(RSN[rKey(o)]||{}).x||'';
+const RNT={};
+function rSave(k,x){if(x.trim())RSN[k]={x,ts:Date.now()};else delete RSN[k];
+  if(!rsPersist())msg('Note gagal disimpan ke browser','e');clearTimeout(RNT[k]);RNT[k]=setTimeout(()=>cloudPut('report',k,RSN[k]||null),800)}
+document.addEventListener('input',e=>{const t=e.target.closest('[data-note]');if(t)rSave(t.dataset.note,t.value)});
+const rPart=x=>[...x.p.map(p=>p[0]),...x.bb.map(b=>b[0]+' x'+b[1])].join('; ')||'-';
+function repeat(){if(S.view!=='repeat')return;
+  const all=repeatRows(),ys=[...new Set(all.map(o=>o.b.f.slice(0,4)))].sort(),now=new Date();
+  if(RY===null||(RY!=='ALL'&&!ys.includes(RY)))RY=ys.includes(String(now.getFullYear()))?String(now.getFullYear()):ys[ys.length-1]||'ALL';
+  const inY=all.filter(o=>RY==='ALL'||o.b.f.startsWith(RY)),ms=new Set(inY.map(o=>o.b.f.slice(5,7)));
+  if(RB===null||(RB!=='ALL'&&!ms.has(RB)))RB=ms.has(two(now.getMonth()+1))?two(now.getMonth()+1):[...ms].sort().pop()||'ALL';
+  $('#sRy').innerHTML=[['ALL','Semua Tahun'],...ys.map(y=>[y,y])].map(([v,l])=>`<button data-ry="${v}" class="${v===RY?'on':''}">${l}</button>`).join('');
+  $('#sRb').innerHTML=[['ALL','Semua Bulan'],...MONTHS.map((m,i)=>[two(i+1),m])].map(([v,l])=>`<button data-rb="${v}" class="${v===RB?'on':''}">${l}</button>`).join('');
+  RPE=inY.filter(o=>RB==='ALL'||o.b.f.slice(5,7)===RB).map((o,i)=>({...o,no:i+1}));
+  $('#rpeT').textContent=`${RPE.length.toLocaleString('id-ID')} repeat · ${new Set(RPE.map(o=>o.tid)).size.toLocaleString('id-ID')} TID`;
+  const two2=(o,f)=>`<div><span class="srcnote">1.</span> ${esc(f(o.a)||'-')}</div><div style="margin-top:4px"><span class="srcnote">2.</span> ${esc(f(o.b)||'-')}</div>`;
+  $('#rpeTb').innerHTML='<thead><tr>'+['No','TID','Finish 1','Finish 2','Selisih','Service Type','Engineer','Lokasi','Zona','Part','Action','Note'].map(h=>`<th>${h}</th>`).join('')+'</tr></thead><tbody>'+(RPE.slice(0,1000).map(o=>`<tr><td>${o.no}</td><td><span class="tidl" data-sg="${esc(o.tid)}" title="Klik untuk histori dan suggest">${esc(o.tid)}</span></td><td style="white-space:nowrap">${fmtD(o.a.f)}</td><td style="white-space:nowrap">${fmtD(o.b.f)}</td><td style="white-space:nowrap">${o.hr} hari</td><td>${two2(o,x=>x.sv)}</td><td>${two2(o,x=>x.e)}</td><td>${esc(o.lok||'-')}</td><td>${esc(rZona(o)||'-')}</td><td style="min-width:180px">${two2(o,rPart)}</td><td style="min-width:320px">${two2(o,x=>x.ac)}</td><td style="min-width:240px"><textarea data-note="${esc(rKey(o))}" rows="3" placeholder="+ isi note" style="width:100%;background:#0d1729;border:1px solid var(--bd);border-radius:8px;color:var(--tx);padding:8px 10px;font:inherit;font-size:12.5px;resize:vertical">${esc(rNote(o))}</textarea></td></tr>`).join('')||'<tr><td colspan="12" class="empty">Tidak ada data repeat pada pilihan ini</td></tr>')+'</tbody>'+(RPE.length>1000?`<caption class="srcnote" style="caption-side:bottom">Tampil 1.000 dari ${RPE.length} baris. Unduh Excel berisi semuanya.</caption>`:'')}
+document.addEventListener('click',e=>{const y=e.target.closest('[data-ry]'),b=e.target.closest('[data-rb]');if(y){RY=y.dataset.ry;repeat()}else if(b){RB=b.dataset.rb;repeat()}});
+$('#rpeX').onclick=()=>{if(!RPE.length)return;const c=(n,f,num)=>[n,o=>'',num||0,f];
+  dl(RPE,`Repeat_${RY==='ALL'?'Semua_Tahun':RY}_${RB==='ALL'?'Semua_Bulan':MONTHS[+RB-1]}.xlsx`,[c('No',o=>o.no,1),c('TID',o=>o.tid),c('Finish 1',o=>fmtD(o.a.f)),c('Finish 2',o=>fmtD(o.b.f)),c('Selisih (hari)',o=>o.hr,1),c('Service Type 1',o=>o.a.sv||'-'),c('Service Type 2',o=>o.b.sv||'-'),c('Engineer 1',o=>o.a.e||'-'),c('Engineer 2',o=>o.b.e||'-'),c('Lokasi',o=>o.lok||'-'),c('Zona',o=>rZona(o)||'-'),c('Part 1',o=>rPart(o.a)),c('Part 2',o=>rPart(o.b)),c('Action 1',o=>o.a.ac||'-'),c('Action 2',o=>o.b.ac||'-'),c('Note',o=>rNote(o))])};
 function render(){
   R={};CATS.forEach(([k])=>R[k]=calc(k));
   seg('#sMonth',[['ALL','Semua Bulan'],...MONTHS.map((m,i)=>[String(i+1),m])],S.month,'month');
@@ -461,12 +513,12 @@ function render(){
   seg('#sArea',[['ALL','Semua'],...CATS],S.acat,'acat');seg('#sPw',[['Semua Week','Semua Week'],...WEEKS.map(w=>[w,w])],S.week,'week');seg('#sMc',[...CATS,['SMASH','Smash']],S.mcat,'mcat');seg('#sMm',[['ALL','Semua Bulan'],...MONTHS.map((m,i)=>[String(i+1),m])],S.mmonth,'mmonth');seg('#sSt',[...STS,['dup','Duplikat']],S.st,'st'); seg('#sCat',[['ALL','Semua'],...CATS],S.cat,'cat');
   IDX=new Map();CATS.forEach(([c])=>['total','sudah'].forEach(s=>R[c][s].forEach(o=>IDX.set(o.cat+'|'+o.tid,o))));
   $('#kpis').innerHTML=STS.map(([k,l])=>`<div class="kpi ${S.st===k?'on':''}" data-kpi="${k}"><div class="t">${l}</div><div class="n">${cnt(k,viewCat())}</div><div class="s">${viewCats().map(([c,n])=>`<span class="tag ${{ER:'g',SETOR:'b',TARIK:''}[c]}" data-pop="${k}|${c}">${n} ${R[c][k].length}</span>`).join('')}</div></div>`).join('');
-  document.querySelectorAll('.nav[data-nav]').forEach(b=>b.classList.toggle('on',(S.view==='part'||S.view==='area'||S.view==='zona'||S.view==='smash'||S.view==='parsing'||S.view==='report'||S.view==='master'||S.view==='mneltek'||S.view==='harian')?b.dataset.nav===S.view:b.dataset.nav===S.st));
+  document.querySelectorAll('.nav[data-nav]').forEach(b=>b.classList.toggle('on',(S.view==='part'||S.view==='area'||S.view==='zona'||S.view==='smash'||S.view==='parsing'||S.view==='report'||S.view==='master'||S.view==='mneltek'||S.view==='harian'||S.view==='repeat')?b.dataset.nav===S.view:b.dataset.nav===S.st));
   document.querySelectorAll('.view').forEach(el=>el.classList.toggle('hide',el.dataset.v!==S.view));
   const be=cnt('belum','ALL'),su=cnt('sudah','ALL'),cv=be+su?Math.round(su/(be+su)*100):0;
   $('#covp').textContent=cv+'%';$('#covb').style.width=cv+'%';
-  $('#homeTop').classList.toggle('hide',['smash','parsing','report','master','zona','mneltek','harian'].includes(S.view));$('#crumb').textContent={zona:'Zona',smash:'Smash',parsing:'Parsing',report:'Report',master:'Master',mneltek:'MNELTEK',harian:'Input Harian'}[S.view]||'Dashboard';
-  chart();donut();ulang();parts();area();zona();table();smash();prs();report();master();mneltek();harian();updateBack();
+  $('#homeTop').classList.toggle('hide',['smash','parsing','report','master','zona','mneltek','harian','repeat'].includes(S.view));$('#crumb').textContent={zona:'Zona',smash:'Smash',parsing:'Parsing',report:'Report',master:'Master',mneltek:'MNELTEK',harian:'Input Harian',repeat:'Repeat'}[S.view]||'Dashboard';
+  chart();donut();ulang();parts();area();zona();table();smash();prs();report();master();mneltek();harian();repeat();updateBack();
 }
 // Di daftar Total/Belum/Sudah Kunjungan, slicer KATEGORI ikut menyaring kartu, grafik, dan donat
 const viewCat=()=>S.view==='list'&&S.cat!=='ALL'?S.cat:'ALL', viewCats=()=>CATS.filter(([k])=>viewCat()==='ALL'||k===viewCat());
@@ -589,7 +641,7 @@ const COLS=[['TID',o=>!ED(o)?esc(o.tid):`<span class="tidl" data-sg="${esc(o.tid
 let SUGG={};try{SUGG=JSON.parse(localStorage.getItem('tidmon_suggest')||'{}')||{}}catch(e){SUGG={}}
 const sgPersist=()=>{try{localStorage.setItem('tidmon_suggest',JSON.stringify(SUGG));return true}catch(e){return false}};
 const sgHtml=t=>SUGG[t]?`<span class="sgt">${esc(SUGG[t].x)}</span>`:'<span class="sgadd">+ isi suggest</span>';
-const ED=o=>!o.vc||o.aft>=MIN_ULANG;
+const ED=()=>true; // suggest bisa diisi/diedit untuk semua TID
 const SUGCOL=['Suggest',o=>!ED(o)?'<span class="srcnote">-</span>':`<div class="sgc" data-sg="${esc(o.tid)}" data-sgc="${esc(o.tid)}">${sgHtml(o.tid)}</div>`,0,o=>!ED(o)?'':((SUGG[o.tid]||{}).x||'')];
 const sgFmt=t=>{const s=SUGG[t];if(!s||!s.ts)return'';const d=new Date(s.ts),z=n=>String(n).padStart(2,'0');return `${z(d.getDate())}/${z(d.getMonth()+1)}/${d.getFullYear()} ${z(d.getHours())}:${z(d.getMinutes())}`};
 const sgDHtml=t=>SUGG[t]?esc(sgFmt(t)):'<span class="srcnote">-</span>';
@@ -692,7 +744,7 @@ document.addEventListener('click',e=>{
   const n=e.target.closest('[data-nav]');if(!n)return;const v=n.dataset.nav;
   const snap={view:S.view,st:S.st,cat:S.cat,acat:S.acat};
   if(['total','belum','sudah','ulang'].includes(v))S.st=v;
-  S.view={total:'list',belum:'list',sudah:'list',ulang:'ulang',part:'part',area:'area',zona:'zona',smash:'smash',parsing:'parsing',report:'report',master:'master',mneltek:'mneltek',harian:'harian'}[v];
+  S.view={total:'list',belum:'list',sudah:'list',ulang:'ulang',part:'part',area:'area',zona:'zona',smash:'smash',parsing:'parsing',report:'report',master:'master',mneltek:'mneltek',harian:'harian',repeat:'repeat'}[v];
   if(snap.view!==S.view||snap.st!==S.st){HIST.push(snap);if(HIST.length>30)HIST.shift()}
   render();
   if(S.view==='smash'||S.view==='parsing'){window.scrollTo({top:0,behavior:'smooth'});$(S.view==='smash'?'#smQ':'#prQ').focus({preventScroll:true})}else $('#v-'+S.view).scrollIntoView({behavior:'smooth',block:'start'});
@@ -1507,7 +1559,7 @@ async function pullState(){
     if(r.value==null){if(cur){delete MP[r.key];(r.ns==='suggest'?tids.add(r.key):rp=true)}}
     else if(!cur||JSON.stringify(cur)!==JSON.stringify(r.value)){MP[r.key]=r.value;(r.ns==='suggest'?tids.add(r.key):rp=true)}});
   CS.since=Math.max(CS.since,j.ver||0);
-  if(tids.size||rp){sgPersist();rsPersist();tids.forEach(sgUpdateCells);if(rp)report()}
+  if(tids.size||rp){sgPersist();rsPersist();tids.forEach(sgUpdateCells);if(rp){report();if(!document.activeElement.dataset.note)repeat()}}
   return j}
 function pushLocalMissing(){for(const k in SUGG)if(!CS.seen.has('suggest|'+k))cloudPut('suggest',k,SUGG[k]);for(const k in RSN)if(!CS.seen.has('report|'+k)&&k.includes('|'))cloudPut('report',k,RSN[k])}
 async function pullData(){
