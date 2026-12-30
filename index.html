@@ -8,7 +8,8 @@
 body{font:12px/1.4 "Segoe UI",system-ui,Arial,sans-serif;color:var(--tx);background:radial-gradient(1200px 600px at 70% -10%,#16253f 0,var(--bg) 60%) fixed;min-height:100vh}
 button{font:inherit;color:inherit;cursor:pointer}
 .app{display:grid;grid-template-columns:196px 1fr;min-height:100vh}
-aside{background:var(--side);border-right:1px solid var(--bd);padding:14px 10px;display:flex;flex-direction:column;gap:3px;position:sticky;top:0;height:100vh}
+aside{background:var(--side);border-right:1px solid var(--bd);padding:14px 10px;display:flex;flex-direction:column;gap:3px;position:sticky;top:0;height:100vh;overflow-y:auto}
+aside>*{flex-shrink:0}
 .logo{display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;padding:4px 8px 18px;text-align:center}
 .logo b{display:block;color:var(--gold);letter-spacing:1px;font-size:13px}.logo small{color:var(--mu);letter-spacing:2px;font-size:10px}
 .logo svg{width:38px;height:38px}
@@ -163,6 +164,7 @@ tr.pr{cursor:pointer}.inl{display:inline-block;height:8px;background:#7DD3C8;bor
  <button class="nav" data-nav="harian"><i>&#9636;</i>Input Harian</button>
  <button class="nav" data-nav="repeat"><i>&#8634;</i>Repeat</button>
 <button class="nav" data-nav="parsing"><i>&#9776;</i>Parsing</button>
+ <button class="nav" data-nav="tiket"><i>&#9636;</i>Tiket Harian</button>
  <button class="nav" id="navUp"><i>&#8679;</i>Upload Data</button>
  <button class="nav" id="synBtn" title="Sinkron real-time dengan Google Sheet"><i>&#9729;</i>Sinkron Sheet <span id="synDot" data-k="off" style="margin:0 0 0 6px"></span></button>
  <button class="nav" id="navGh" title="Sinkron data Smash, Parsing, Master Smash dan MNELTEK antar perangkat"><i>&#8645;</i>Sinkron Upload <span id="ghDot" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#6b7a90;margin-left:6px"></span></button>
@@ -288,6 +290,15 @@ tr.pr{cursor:pointer}.inl{display:inline-block;height:8px;background:#7DD3C8;bor
     <button class="card smbtn" id="prBack">Kembali</button>
    </div>
   </div>
+  <div class="view hide" id="v-tiket" data-v="tiket">
+   <div class="sec">TIKET HARIAN &middot; DATA MASTER SMASH</div>
+   <div class="info" id="tkI"></div>
+   <div class="slc"><span class="lb">BULAN</span><div class="seg" id="sTm"></div></div>
+   <div class="slc"><span class="lb">TANGGAL</span><div class="seg" id="sTg"></div></div>
+   <div class="slc"><span class="lb">SERVICE TYPE</span><div class="seg" id="sTs"></div></div>
+   <div class="sm-top" style="margin-bottom:10px"><div class="sm-s"><div class="in"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8795ab" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="tkQ" placeholder="Search TID, no tiket, lokasi, atau engineer..." autocomplete="off"></div></div></div>
+   <div class="card"><h3><span id="tkT">Tiket Harian</span><span style="display:flex;gap:10px;align-items:center"><small id="tkN"></small><button class="pill" id="tkX">Unduh Excel</button></span></h3><div class="sc" style="max-height:620px"><table id="tkTb"></table></div></div>
+  </div>
   <div class="view hide" id="v-list" data-v="list">
    <div class="card"><h3><span id="tTitle">Daftar TID</span></h3>
     <div class="slc" style="margin-bottom:8px"><span class="lb">STATUS</span><div class="seg" id="sSt"></div></div>
@@ -340,7 +351,7 @@ const CCOL={ER:'#d6b27a',SETOR:'#3b82f6',TARIK:'#34d399',ALL:'#a78bfa'};
 const MONTHS=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const STS=[['total','Total TID'],['belum','Belum Kunjungan'],['sudah','Sudah Kunjungan'],['ulang','Pending Berulang']];
 const SC={total:'#d6b27a',belum:'#3b82f6',sudah:'#34d399',ulang:'#f87171'};
-const S={sm:'',ps:'',pcat:'SETOR',rcat:'ER',mcat:'ER',mmonth:'ALL',kd:'ALL',kmonth:'ALL',kweek:'Semua Week',kst:'total',kq:'',mq:'',mlim:300,rwk:'Week 2',view:'home',week:'Semua Week',month:'ALL',st:'total',cat:'ALL',acat:'ER',zk:'ALL',q:''};
+const S={sm:'',ps:'',pcat:'SETOR',rcat:'ER',mcat:'ER',mmonth:'ALL',kd:'ALL',kmonth:'ALL',kweek:'Semua Week',kst:'total',kq:'',mq:'',mlim:300,rwk:'Week 2',tm:'',tg:'',ts:'ALL',view:'home',week:'Semua Week',month:'ALL',st:'total',cat:'ALL',acat:'ER',zk:'ALL',q:''};
 const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmtD=d=>{const m=(d||'').match(/^(\d{4})-(\d\d)-(\d\d)(?: (\d\d:\d\d))?/);return m?`${m[3]}/${m[2]}/${m[1]}${m[4]?' '+m[4]:''}`:d||''};
 const seg=(el,items,cur,g)=>{$(el).innerHTML=items.map(([v,l])=>`<button data-g="${g}" data-v="${v}" class="${v===cur?'on':''}">${l}</button>`).join('')};
@@ -382,9 +393,9 @@ let R={},LOCM=new Map(),PIDX={SETOR:new Map(),TARIK:new Map()},PLIST=null,PAREA=
 function enrich(o){
     /* Semua Week: hanya kunjungan yang finish di bulan kejadian terakhir TID yang dihitung */
     o.bln=o.all?String(o.dt||'').slice(0,7):'';
-    const inB=x=>!o.bln||String(x.f||'').slice(0,7)===o.bln; let v=(VIS.get(o.tid)||[]).filter(inB); /* lalu finish di Master Smash, lalu Status Tiket */
+    const inB=x=>o.wmin?String(x.f||'').slice(0,10)>=o.wmin:!o.bln||String(x.f||'').slice(0,7)===o.bln; let v=(VIS.get(o.tid)||[]).filter(inB); /* lalu finish di Master Smash, lalu Status Tiket */
     if(!v.length){msxBuild();v=((MSX&&MSX.get(String(o.tid).trim()))||[]).filter(x=>!/cancel/i.test(x.st||'')).map(x=>Object.assign({},x,{f:doneIso(x.f)})).filter(x=>x.f&&x.f.slice(0,10)>=DCUT&&inB(x)).sort((p,q)=>q.f.localeCompare(p.f))}
-    if(!v.length)v=(DONE.get(String(o.tid).trim())||[]).filter(x=>!o.bln||x.bm===o.bln); o.v=v; {const lc=LOCM.get(o.tid);o.lok=lc?lc[0]:'';o.reg=lc?lc[1]:'';o.bp=lc?(lc[2]||''):''} o.vc=v.length; o.lf=v.length?v[0].f:''; o.eng=v.length?(v[0].e||'(tidak tercatat)'):''; o.lp=v.length?v[0].p:[]; o.lb=v.length?v[0].bb:[]; o.la=v.length?v[0].ac:'';
+    if(!v.length)v=(DONE.get(String(o.tid).trim())||[]).filter(x=>o.wmin?inB(x):!o.bln||x.bm===o.bln); o.v=v; {const lc=LOCM.get(o.tid);o.lok=lc?lc[0]:'';o.reg=lc?lc[1]:'';o.bp=lc?(lc[2]||''):''} o.vc=v.length; o.lf=v.length?v[0].f:''; o.eng=v.length?(v[0].e||'(tidak tercatat)'):''; o.lp=v.length?v[0].p:[]; o.lb=v.length?v[0].bb:[]; o.la=v.length?v[0].ac:'';
     {// TID belum kunjungan: isi dari Data Smash; bila kunjungan terakhir kosong di suatu kolom, ambil dari kunjungan sebelumnya yang ada isinya
       const H=!v.length?(VISALL.get(o.tid)||[]):[],f1=fn=>H.find(fn);o.hf=H.length?H[0].f:'';const e1=f1(x=>x.e),a1=f1(x=>x.ac),p1=f1(x=>(x.p||[]).length),b1=f1(x=>(x.bb||[]).length);
       o.he=H.length?(e1?e1.e:'(tidak tercatat)'):'';o.hla=a1?a1.ac:'';o.hp=p1?p1.p:[];o.hb=b1?b1.bb:[]}
@@ -394,13 +405,16 @@ function enrich(o){
     // sebelum kunjungan terakhir: kejadian ER / komplen yang sudah ada sebelum (atau pada hari) finish. Tanpa itu, kejadian setelah finish = 'Pending' (baru), bukan 'Pending Berulang'
     o.pre=o.lf?(o.evs||[]).filter(d=>d&&(d.length>10?d<=o.lf:d<=o.lf.slice(0,10))).length:0;o.pnd=!!(o.vc>0&&o.aft>=MIN_ULANG&&!o.pre);
 }
-function calc(key,wk,mo){
+function calc(key,wk,mo,rp){
   wk=wk||S.week;mo=mo||S.month;const all=wk==='Semua Week',g=new Map();
   for(const r of DATA[key]){ if(all?!WEEKS.includes(r[1]):r[1]!==wk)continue; if(mo!=='ALL'&&String(parseInt((evD(r,key)||'').slice(5,7)))!==mo)continue;
     let o=g.get(r[0]); if(!o){o={cat:key,tid:r[0],area:r[3],n:0,pend:0,ev:[],all};g.set(r[0],o)}
     acc(o,r) }
   const L=[];
   for(const o of g.values()){ if(o.n<4)continue;
+    /* Report per week: kunjungan sah hanya bila finish >= tanggal awal week (1, 8, 15, 22) di bulan kejadian */
+    if(rp&&!all&&o.dt)o.wmin=o.dt.slice(0,7)+'-'+two((parseInt(wk.slice(5))-1)*7+1);
+    o.rp=rp;
     enrich(o);
     L.push(o)}
   return {total:L,belum:L.filter(o=>!o.vc),sudah:L.filter(o=>o.vc>0),ulang:L.filter(o=>o.vc>0&&o.aft>=MIN_ULANG&&o.pre>0)};
@@ -508,6 +522,37 @@ function repeat(){if(S.view!=='repeat')return;
 document.addEventListener('click',e=>{const y=e.target.closest('[data-ry]'),b=e.target.closest('[data-rb]');if(y){RY=y.dataset.ry;repeat()}else if(b){RB=b.dataset.rb;repeat()}});
 $('#rpeX').onclick=()=>{if(!RPE.length)return;const c=(n,f,num)=>[n,o=>'',num||0,f];
   dl(RPE,`Repeat_${RY==='ALL'?'Semua_Tahun':RY}_${RB==='ALL'?'Semua_Bulan':MONTHS[+RB-1]}.xlsx`,[c('No',o=>o.no,1),c('TID',o=>o.tid),c('Finish 1',o=>fmtD(o.a.f)),c('Finish 2',o=>fmtD(o.b.f)),c('Selisih (hari)',o=>o.hr,1),c('Service Type 1',o=>o.a.sv||'-'),c('Service Type 2',o=>o.b.sv||'-'),c('Engineer 1',o=>o.a.e||'-'),c('Engineer 2',o=>o.b.e||'-'),c('Lokasi',o=>o.lok||'-'),c('Area Grup',o=>rArea(o)||'-'),c('Zona',o=>rZona(o)||'-'),c('Part 1',o=>rPart(o.a)),c('Part 2',o=>rPart(o.b)),c('Action 1',o=>o.a.ac||'-'),c('Action 2',o=>o.b.ac||'-'),c('Note',o=>rNote(o))])};
+// ---- TIKET HARIAN: satu baris per tiket Master Smash, menurut tanggal tiket dibuat (kolom created) ----
+let TKL=[];
+const tkTxt=v=>v?esc(v):'<span class="srcnote">-</span>';
+const TKCOLS=[['Tanggal Tiket','d'],['No Tiket','no'],['TID','tid'],['Lokasi','lok'],['Area Group','ar'],['Service Type','sv'],['Problem','pb'],['Status','st'],['Engineer','en'],['Start','s'],['Finish','f'],['Action','ac']]
+  .map(([l,k])=>[l,o=>{const v=k==='d'||k==='s'||k==='f'?fmtD(o[k]):o[k];return k==='ac'&&v?`<div class="actf">${esc(v)}</div>`:tkTxt(v)},0,o=>k==='d'||k==='s'||k==='f'?fmtD(o[k]):o[k]]);
+function tkRows(){
+  const h=(MH.SMASH||[]).map(x=>String(x).trim().toLowerCase()),c=n=>h.indexOf(n);
+  const I={d:c('created'),no:c('incident_no'),tid:c('wsid'),lok:c('branch_name'),ar:c('area_group'),sv:c('service_type'),pb:c('problem_desc'),rp:c('reported_problem'),st:c('so_status'),en:c('engineer'),s:c('start'),f:c('finish'),ac:h.lastIndexOf('action')};
+  return msmRows().map(r=>{const a=mFull('SMASH',r,h.length),g=k=>I[k]>=0?String(a[I[k]]??'').trim():'',o={};for(const k in I)o[k]=g(k);
+    const n=o.no.match(/^(20\d\d)(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])/);o.d=doneIso(o.d)||doneIso(evNorm(o.d))||(n?`${n[1]}-${n[2]}-${n[3]}`:'')||doneIso(r[1]);o.tid=o.tid||String(r[2]||'').trim();o.pb=o.pb||o.rp;o.s=doneIso(o.s);o.f=doneIso(o.f);o.ac=o.ac.replace(/\r\n?/g,'\n');return o}).filter(o=>o.d)}
+function tiket(){
+  if(S.view!=='tiket')return;
+  const all=tkRows(),months=[...new Set(all.map(o=>o.d.slice(0,7)))].sort();
+  if(!months.includes(S.tm)){S.tm=months[months.length-1]||'';S.tg=''}
+  const inM=all.filter(o=>o.d.slice(0,7)===S.tm);
+  if(!S.tg){const n=new Date(),today=`${n.getFullYear()}-${two(n.getMonth()+1)}-${two(n.getDate())}`,days=inM.map(o=>o.d.slice(0,10)).sort();
+    S.tg=days.length?String(+(days.includes(today)?today:days[days.length-1]).slice(8)):'ALL'}
+  const inD=inM.filter(o=>S.tg==='ALL'||+o.d.slice(8,10)===+S.tg);
+  const types=[...new Set(all.map(o=>o.sv).filter(Boolean))].sort(),num=v=>inD.filter(o=>o.sv===v).length;
+  {const last=all.reduce((m,o)=>o.d>m?o.d:m,'');$('#tkI').textContent=`Master Smash di browser ini: ${all.length.toLocaleString('id-ID')} tiket, tiket terakhir ${last?fmtD(last.slice(0,10)):'-'}. Hasil upload di browser ini: ${MSTORE.size.toLocaleString('id-ID')} baris.`}
+  seg('#sTm',months.map(m=>[m,`${MONTHS[+m.slice(5)-1]} ${m.slice(0,4)}`]),S.tm,'tm');
+  seg('#sTg',[['ALL','Semua'],...Array.from({length:31},(_,i)=>[String(i+1),String(i+1)])],S.tg,'tg');
+  seg('#sTs',[['ALL',`Semua (${inD.length})`],...types.map(v=>[esc(v),`${esc(v)} (${num(v)})`])],esc(S.ts),'ts');
+  const q=$('#tkQ').value.trim().toLowerCase();
+  TKL=inD.filter(o=>(S.ts==='ALL'||esc(o.sv)===esc(S.ts))&&(!q||[o.tid,o.no,o.lok,o.en].some(v=>v.toLowerCase().includes(q)))).sort((a,b)=>b.d.localeCompare(a.d));
+  $('#tkT').textContent=`${S.tg==='ALL'?'Semua Tanggal':'Tanggal '+S.tg} ${S.tm?MONTHS[+S.tm.slice(5)-1]+' '+S.tm.slice(0,4):''}`;
+  $('#tkN').textContent=`${TKL.length} tiket${TKL.length>2000?' (tampil 2000, Excel berisi semua)':''}`;
+  $('#tkTb').innerHTML='<tr>'+TKCOLS.map(c=>`<th>${c[0]}</th>`).join('')+'</tr>'+(TKL.slice(0,2000).map(o=>'<tr>'+TKCOLS.map(c=>`<td>${c[1](o)}</td>`).join('')+'</tr>').join('')||`<tr><td colspan="${TKCOLS.length}" class="empty">Tidak ada tiket</td></tr>`);
+}
+$('#tkQ').addEventListener('input',tiket);
+$('#tkX').onclick=()=>dl(TKL,`Tiket_Harian_${S.tm}_${S.tg==='ALL'?'semua':two(S.tg)}.xlsx`,TKCOLS);
 function render(){
   R={};CATS.forEach(([k])=>R[k]=calc(k));
   seg('#sMonth',[['ALL','Semua Bulan'],...MONTHS.map((m,i)=>[String(i+1),m])],S.month,'month');
@@ -515,12 +560,12 @@ function render(){
   seg('#sArea',[['ALL','Semua'],...CATS],S.acat,'acat');seg('#sPw',[['Semua Week','Semua Week'],...WEEKS.map(w=>[w,w])],S.week,'week');seg('#sMc',[...CATS,['SMASH','Smash']],S.mcat,'mcat');seg('#sMm',[['ALL','Semua Bulan'],...MONTHS.map((m,i)=>[String(i+1),m])],S.mmonth,'mmonth');seg('#sSt',[...STS,['dup','Duplikat']],S.st,'st'); seg('#sCat',[['ALL','Semua'],...CATS],S.cat,'cat');
   IDX=new Map();CATS.forEach(([c])=>['total','sudah'].forEach(s=>R[c][s].forEach(o=>IDX.set(o.cat+'|'+o.tid,o))));
   $('#kpis').innerHTML=STS.map(([k,l])=>`<div class="kpi ${S.st===k?'on':''}" data-kpi="${k}"><div class="t">${l}</div><div class="n">${cnt(k,viewCat())}</div><div class="s">${viewCats().map(([c,n])=>`<span class="tag ${{ER:'g',SETOR:'b',TARIK:''}[c]}" data-pop="${k}|${c}">${n} ${R[c][k].length}</span>`).join('')}</div></div>`).join('');
-  document.querySelectorAll('.nav[data-nav]').forEach(b=>b.classList.toggle('on',(S.view==='part'||S.view==='area'||S.view==='zona'||S.view==='smash'||S.view==='parsing'||S.view==='report'||S.view==='master'||S.view==='mneltek'||S.view==='harian'||S.view==='repeat')?b.dataset.nav===S.view:b.dataset.nav===S.st));
+  document.querySelectorAll('.nav[data-nav]').forEach(b=>b.classList.toggle('on',(S.view==='part'||S.view==='area'||S.view==='zona'||S.view==='smash'||S.view==='parsing'||S.view==='report'||S.view==='master'||S.view==='mneltek'||S.view==='harian'||S.view==='repeat'||S.view==='tiket')?b.dataset.nav===S.view:b.dataset.nav===S.st));
   document.querySelectorAll('.view').forEach(el=>el.classList.toggle('hide',el.dataset.v!==S.view));
   const be=cnt('belum','ALL'),su=cnt('sudah','ALL'),cv=be+su?Math.round(su/(be+su)*100):0;
   $('#covp').textContent=cv+'%';$('#covb').style.width=cv+'%';
-  $('#homeTop').classList.toggle('hide',['smash','parsing','report','master','zona','mneltek','harian','repeat'].includes(S.view));$('#crumb').textContent={zona:'Zona',smash:'Smash',parsing:'Parsing',report:'Report',master:'Master',mneltek:'MNELTEK',harian:'Input Harian',repeat:'Repeat'}[S.view]||'Dashboard';
-  chart();donut();ulang();parts();area();zona();table();smash();prs();report();master();mneltek();harian();repeat();updateBack();
+  $('#homeTop').classList.toggle('hide',['smash','parsing','report','master','zona','mneltek','harian','repeat','tiket'].includes(S.view));$('#crumb').textContent={zona:'Zona',smash:'Smash',parsing:'Parsing',report:'Report',master:'Master',mneltek:'MNELTEK',harian:'Input Harian',repeat:'Repeat',tiket:'Tiket Harian'}[S.view]||'Dashboard';
+  chart();donut();ulang();parts();area();zona();table();smash();prs();report();master();mneltek();harian();repeat();tiket();updateBack();
 }
 // Di daftar Total/Belum/Sudah Kunjungan, slicer KATEGORI ikut menyaring kartu, grafik, dan donat
 const viewCat=()=>S.view==='list'&&S.cat!=='ALL'?S.cat:'ALL', viewCats=()=>CATS.filter(([k])=>viewCat()==='ALL'||k===viewCat());
@@ -746,7 +791,7 @@ document.addEventListener('click',e=>{
   const n=e.target.closest('[data-nav]');if(!n)return;const v=n.dataset.nav;
   const snap={view:S.view,st:S.st,cat:S.cat,acat:S.acat};
   if(['total','belum','sudah','ulang'].includes(v))S.st=v;
-  S.view={total:'list',belum:'list',sudah:'list',ulang:'ulang',part:'part',area:'area',zona:'zona',smash:'smash',parsing:'parsing',report:'report',master:'master',mneltek:'mneltek',harian:'harian',repeat:'repeat'}[v];
+  S.view={total:'list',belum:'list',sudah:'list',ulang:'ulang',part:'part',area:'area',zona:'zona',smash:'smash',parsing:'parsing',report:'report',master:'master',mneltek:'mneltek',harian:'harian',repeat:'repeat',tiket:'tiket'}[v];
   if(snap.view!==S.view||snap.st!==S.st){HIST.push(snap);if(HIST.length>30)HIST.shift()}
   render();
   if(S.view==='smash'||S.view==='parsing'){window.scrollTo({top:0,behavior:'smooth'});$(S.view==='smash'?'#smQ':'#prQ').focus({preventScroll:true})}else $('#v-'+S.view).scrollIntoView({behavior:'smooth',block:'start'});
@@ -881,8 +926,11 @@ function shBuild(){const k=CATS.map(([c])=>(DATA[c]||[]).length+':'+(MH[c]||[]).
   for(const [c] of CATS){const re=c==='ER'?SHRE.ER:SHRE.K,ix={};const an=(()=>{const i=hIdx(c,re.tl);return i>=0?i:hLast(c,re.tl)})();for(const f in re)ix[f]=!re[f]?-1:an<0?hLast(c,re[f]):hNear(c,re[f],an);SHIX[c]=ix;const m=new Map();
     (DATA[c]||[]).forEach(r=>{const f=r[8];if(!f)return;const g=x=>{if(ix[x]<0)return '';let v=f[ix[x]];v=v==null?'':String(v).trim();return x==='dt'?v.replace('T',' ').replace(/\.\d+Z?$/,'').replace(/Z$/,'').slice(0,19):v};
       const o={tl:g('tl'),ac:g('ac'),dt:g('dt'),np:g('np'),nt:g('nt'),pt:g('pt'),wa:g('wa')};if(!(o.tl||o.ac||o.dt||o.np||o.nt||o.pt||o.wa))return;(m.get(r[0])||m.set(r[0],[]).get(r[0])).push(o)});SHM[c]=m}}
+const inB0=(o,f)=>o.wmin?f.slice(0,10)>=o.wmin:!o.bln||f.slice(0,7)===o.bln;
 const shTs=v=>Date.parse(String(v).replace(' ','T'));
-function shPick(o){shBuild();const a=(SHM[o.cat]||new Map()).get(o.tid);if(!a||!a.length)return null;
+function shPick(o){shBuild();let a=(SHM[o.cat]||new Map()).get(o.tid);
+  if(a&&o.rp)a=a.filter(x=>{const f=doneIso(x.dt);return !f||inB0(o,f)});
+  if(!a||!a.length)return null;
   const d=a.filter(x=>/^\d{4}-\d\d-\d\d/.test(x.dt));
   const e0=eff(o);if(e0&&e0.f&&d.length){const t0=shTs(e0.f);return d.reduce((b,x)=>Math.abs(shTs(x.dt)-t0)<Math.abs(shTs(b.dt)-t0)?x:b)}
   if(d.length)return d.reduce((b,x)=>x.dt>b.dt?x:b);
@@ -926,7 +974,7 @@ function report(){
   seg('#sRM',[['ALL','Semua Bulan'],...MONTHS.map((m,i)=>[String(i+1),m])],S.month,'month');
   seg('#sRc',CATS,S.rcat,'rcat');
   seg('#sRw',[['Semua Week','Semua Week'],...WEEKS.map(w=>[w,w])],S.rwk,'rwk');
-  const L=calc(S.rcat,S.rwk,S.month).total;
+  const L=calc(S.rcat,S.rwk,S.month,true).total;
   L.sort((a,b)=>(b.n-a.n)||(!!b.vc-!!a.vc)||(b.lf||'').localeCompare(a.lf||'')||a.tid.localeCompare(b.tid));
   const all0=L.length,rq=(S.rq||'').trim().toLowerCase();
   if(rq){for(let i=L.length-1;i>=0;i--){const o=L[i];if(!`${o.tid} ${o.lok||''} ${o.area||''} ${o.reg||''}`.toLowerCase().includes(rq))L.splice(i,1)}}
